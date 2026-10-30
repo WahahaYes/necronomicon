@@ -13,7 +13,10 @@
 #          repository admins may create v* tags).
 #       4. The tag runs release.yml, which tests again, builds the wheels and
 #          sdist, publishes to PyPI and crates.io, and makes the GitHub
-#          release. Wait for it and print its URL.
+#          release. Wait for it and print its URL. The pypi and crates-io
+#          environments require a reviewer: the run, and this script, wait
+#          until you approve each deployment in the run's Actions page
+#          (GitHub cancels it after 30 days).
 #       Rerunning resumes: an open PR is updated, a merged release is tagged,
 #       a pushed tag is watched. --no-push stops after the commit and keeps
 #       the worktree for inspection.
@@ -24,7 +27,7 @@ set -eu
 unset CDPATH
 ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { printf 'release: %s\n' "$1" >&2; exit 1; }
 say() { printf 'release: %s\n' "$1"; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing required tool: $1"; }
@@ -182,6 +185,7 @@ watch_publish() {
             --jq "[.[] | select(.headBranch == \"v$VER\")][0].databaseId // empty")
     done
     say "building and publishing in run $RUN"
+    say "PyPI and crates.io wait for your approval: $(gh run view "$RUN" --json url --jq .url)"
     gh run watch "$RUN" --exit-status --interval 60 >/dev/null \
         || explain_failed "$RUN" "fix it on main and release a new version: v$VER is tagged and tags cannot move"
     say "published $(gh release view "v$VER" --json url --jq .url)"
