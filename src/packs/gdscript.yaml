@@ -1,0 +1,210 @@
+# The necro:gdscript pack (spec: Packs), built into the binary: gdtoolkit's
+# formatter, linter and parser, plus guards for what they miss. Rule names
+# get the `gdscript/` prefix when loaded. gdformat and gdlint come from PATH;
+# necronomicon[gdscript] installs the pinned gdtoolkit beside necro. compile
+# and warnings run the repo's own godot through `necro godot`.
+rules:
+  gdformat:
+    command: necro gdtoolkit --line-length {line-length} format -- '*.gd'
+    files: '\.gd$'
+    params: { line-length: 100 }
+    message: a GDScript file gdformat would change
+    why: gdformat is the one layout every GDScript file shares; a file it would change makes the next formatted diff noisy and hides real edits.
+    fix: run `necro --fix`, which runs gdformat on it, or `gdformat <file>`; a file holding a lambda inside brackets needs that lambda named first (gdscript/inline-lambda).
+    details: |
+      gdformat runs with --line-length {line-length}. --fix reformats the
+      whole file, and skips a file with a lambda inside brackets opened on an
+      earlier line, which gdformat corrupts.
+  gdlint:
+    command: necro gdtoolkit lint -- '*.gd'
+    files: '\.gd$|(^|/)\.?gdlintrc$'
+    message: gdlint reports a problem
+    why: gdlint catches naming, structure and complexity problems the editor accepts silently; its default settings are the shared baseline.
+    fix: fix what the label names (the check is in parentheses); a check the repo disagrees with is configured in its gdlintrc.
+  parse:
+    command: necro gdtoolkit parse -- '*.gd'
+    files: '\.gd$'
+    message: a GDScript file gdtoolkit can't parse
+    why: a file the formatter and linter can't parse gets neither, so every other check on it is silently skipped.
+    fix: fix the syntax at the position shown; if Godot accepts it, gdtoolkit may lag the language, and the file needs an exception until it catches up.
+  inline-lambda:
+    command: necro gdscan inline-lambda -- '*.gd'
+    files: '\.gd$'
+    message: a lambda inside brackets
+    why: gdformat corrupts a lambda inside a call, array or dictionary that spans lines, and it may wrap a one-line call to make it span them, so the formatter can't run safely on the file.
+    fix: 'define the lambda first, `var on_done: Callable = func() -> void: ...`, then pass `on_done`.'
+    details: |
+      A `func(` lambda inside an open bracket, on its own line or one that
+      opened earlier: `items.filter(func(x): return x > 0)` counts too, since
+      gdformat may wrap that call. A lambda assigned outside brackets is fine.
+    examples:
+      bad: |
+        var hooks: Array = [
+        	func() -> void: pass,
+        ]
+      good: |
+        var hook: Callable = func() -> void: pass
+        var hooks: Array = [hook]
+  uid:
+    command: necro gdscan uid
+    files: '\.gd(\.uid)?$'
+    message: a GDScript file and its .uid aren't tracked together
+    why: since Godot 4.4 a script's .uid file holds the id scenes use to find it; one left untracked is regenerated on every clone with a new id, and references to the script break.
+    fix: open the project in the editor (or `godot --headless --import`) so Godot writes the .uid, and commit it beside the script; delete a .uid whose script is gone.
+    details: |
+      Only in a repo that tracks at least one .gd.uid file, so projects on
+      Godot 4.3 or older find nothing.
+  legacy-3x-api:
+    command: necro grep --skip-comments '#' '\.connect\(\s*"|(?<![_a-zA-Z0-9])yield\(|\.instance\(\)|emit_signal\(' -- '*.gd'
+    files: '\.gd$'
+    message: a Godot 3 API spelling Godot 4 deprecated
+    why: 'Godot 4 keeps the Godot 3 spellings running — string-based connects, yield, instance() and emit_signal — but they are deprecated style: Callable connects, await and instantiate() show the flow the old forms hide, so a script using them reads as Godot 3.'
+    fix: connect the Callable (`pressed.connect(_on_pressed)`), await the signal (`await loader.finished`), call `instantiate()`, and emit with `died.emit(args)`.
+    details: |
+      `.connect("pressed", ...)` becomes `pressed.connect(...)`;
+      `yield(loader, "finished")` becomes `await loader.finished`;
+      `scene.instance()` becomes `scene.instantiate()`;
+      `emit_signal("died")` becomes `died.emit()`.
+    examples:
+      bad: |
+        button.connect("pressed", self, "_on_pressed")
+        var state: int = yield(loader, "finished")
+        var copy: Node = scene.instance()
+        emit_signal("player_died")
+      good: |
+        button.pressed.connect(_on_pressed)
+        await loader.finished
+        var copy: Node = scene.instantiate()
+        player_died.emit()
+  physics-context:
+    command: necro gdscan physics-context -- '*.gd'
+    files: '\.gd$'
+    message: a physics-step call inside _process
+    why: _process runs once per rendered frame, so its delta swings with the frame rate; physics helpers assume the fixed physics tick, and a body stepped there drifts or tunnels between frames while floor, space-state and RayCast reads answer for the wrong tick.
+    fix: move the call into _physics_process(delta); when _process needs the result, have _physics_process store it in a member the frame reads.
+    details: |
+      `move_and_slide`, `move_and_collide`, `apply_central_force`,
+      `apply_central_impulse`, the `is_on_floor`/`is_on_wall`/`is_on_ceiling`
+      checks, `direct_space_state` queries (`intersect_ray`, `intersect_shape`)
+      and RayCast reads (`is_colliding`, `get_collider`,
+      `get_collision_point`, `get_collision_normal`) belong in
+      `_physics_process`. The same call there is fine, as are strings and
+      comments naming one.
+    examples:
+      bad: |
+        func _process(delta: float) -> void:
+        	velocity = move_and_slide()
+      good: |
+        func _physics_process(delta: float) -> void:
+        	velocity = move_and_slide()
+  class-by-name:
+    command: necro gdscan class-by-name -- '*.gd'
+    files: '\.gd$'
+    message: a named script used by path
+    why: a script that declares a class_name has one reference, its name; a preload or path beside it is a second, which survives a move or rename silently and hides the type from typed code (a preload alias is a GDScript, not the class).
+    fix: 'use the class name (`Enemy.new()`, `extends Actor`, `var e: Enemy`) and drop the preload const; after adding a class, run `godot --headless --import` so headless runs see it.'
+    details: |
+      A script that declares a `class_name` may not be used by `res://`
+      path: no `preload(…)` or `load(…)` of it, no `extends "res://…"`, no
+      path const kept for a later load. Which scripts are named comes from
+      the repo, so a newly named script is covered with no rule edit.
+      Reading a script's text (`FileAccess.open`) isn't a use. A `-s`
+      SceneTree script whose dependency names an autoload compiles before
+      autoloads exist and must load it by path; it keeps an allow comment
+      saying so.
+    examples:
+      bad: |
+        const EnemyScript: GDScript = preload("res://enemies/enemy.gd")
+        func spawn() -> Node:
+        	return EnemyScript.new()
+      good: |
+        func spawn() -> Enemy:
+        	return Enemy.new()
+  literal-load:
+    command: necro grep --skip-comments '#' '(?<![.\w])load\(\s*"res://[^"]*"(?=\s*\))' -- '*.gd'
+    files: '\.gd$'
+    message: a load() of a constant path that preload() could resolve
+    why: load() with a constant path pays a run-time lookup on every call and hides the dependency from the parser; preload() resolves once at parse time and fails fast on a wrong path.
+    fix: 'hoist it into a const: `const EnemyScene: PackedScene = preload("res://enemy.tscn")`.'
+    details: |
+      Only the global load() with a literal res:// path as the whole
+      argument (the closing quote is followed by `)`). Dotted receivers
+      stay out of scope: ResourceLoader.load(variable) with a dynamic path
+      can't preload, and a value's own load method isn't the resource loader.
+      So do %-formatted, .format() and concatenated paths: preload can't
+      resolve them either.
+    examples:
+      bad: 'var scene: PackedScene = load("res://enemy.tscn")'
+      good: 'const EnemyScene: PackedScene = preload("res://enemy.tscn")'
+  signal-name-prefix:
+    command: necro grep '^\s*signal\s+(on_|handle_|emit_|send_|do_|_on_)' -- '*.gd'
+    files: '\.gd$'
+    message: a signal named like a handler instead of the event
+    why: a signal announces what happened, in the past tense; an on_ or handle_ prefix reads as the callback that answers it, so the declaration and its handlers blur.
+    fix: 'rename to the event, past tense: `signal player_died`, not `signal on_player_died`.'
+    details: |
+      `on_`, `handle_`, `emit_`, `send_`, `do_` and `_on_` prefixes all read
+      as the response rather than the event. Name what happened: `died`,
+      `hit_taken`, `health_changed`.
+    examples:
+      bad: |
+        signal on_player_died
+        signal handle_hit
+      good: |
+        signal player_died
+        signal hit_taken
+  tilemap-legacy:
+    command: necro grep --skip-comments '#' '^\s*extends\s+TileMap\b|(?<![_a-zA-Z0-9])TileMap\.new\(' -- '*.gd'
+    files: '\.gd$'
+    message: a TileMap that TileMapLayer replaces
+    why: 'Godot 4.3 deprecated TileMap in favor of one TileMapLayer node per layer, but the house floor is Godot 4.2, so a repo still on 4.2 turns this rule off in its own necro.yaml (`disable: [gdscript/tilemap-legacy]`) until it moves past 4.3.'
+    fix: extend TileMapLayer instead, and set each cell with its 3-arg set_cell(coords, source_id, atlas_coords).
+    details: |
+      Both `extends TileMap` and `TileMap.new()` count; `TileMapLayer`
+      matches neither. The rule stays on in the pack because the floor moves
+      forward: a repo still on Godot 4.2 disables it:
+      `disable: [gdscript/tilemap-legacy]`.
+    examples:
+      bad: |
+        extends TileMap
+        var map: TileMap = TileMap.new()
+      good: |
+        extends TileMapLayer
+        var layer: TileMapLayer = TileMapLayer.new()
+  compile:
+    command: necro godot compile -- '*.gd'
+    files: '\.gd$|(^|/)project\.godot$'
+    message: a script Godot can't load
+    why: Godot's analyzer is the only check that knows the types; a script it can't load fails the moment a scene uses it, and gdtoolkit's parser accepts it.
+    fix: fix the error at the line shown; on a script whose dependency fails, fix that script first. `godot --headless --path . --check-only --script res://<file>` shows the full message.
+    details: |
+      Each project's scripts load in one headless Godot (`$GODOT`, else
+      `godot` on PATH; 4.5 or later, the major.minor `project.godot`
+      names), as a running game would, so autoloads and
+      `class_name`s resolve. Type errors, unknown identifiers and parse
+      errors count. A narrowed run loads only the changed scripts. A
+      project without its `.godot/` class cache is imported first. A
+      repo without Godot where necro runs disables this rule and
+      gdscript/warnings.
+    examples:
+      bad: 'var count: int = "three"'
+      good: 'var count: int = 3'
+  warnings:
+    command: necro godot warnings -- '*.gd'
+    files: '\.gd$|(^|/)project\.godot$'
+    message: a GDScript warning Godot reports
+    why: the warnings project.godot turns on are the editor's own review (shadowed names, unused variables and signals, integer division); outside the editor nobody sees them, so they pile up.
+    fix: change the code as the warning says. Where the code is right, put `@warning_ignore("<warning>")` above the line, named as in project.godot's debug/gdscript/warnings; to drop a warning everywhere, set it to 0 there.
+    details: |
+      The same headless load as gdscript/compile. Which warnings count,
+      and at what level, is `project.godot`'s `debug/gdscript/warnings`
+      settings; Godot leaves vendored addons out by default
+      (`exclude_addons`).
+    examples:
+      bad: |-
+        func roll(sides: int) -> int:
+            var unused: int = 0
+            return randi_range(1, sides)
+      good: |-
+        func roll(sides: int) -> int:
+            return randi_range(1, sides)

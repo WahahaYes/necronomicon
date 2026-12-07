@@ -4,9 +4,7 @@ use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
-const TIMEOUT: Duration = Duration::from_secs(120);
 const STDERR_TAIL: usize = 20;
 
 /// Split `s` into words as a POSIX shell would (quotes, backslashes), with no
@@ -61,6 +59,7 @@ pub fn split(s: &str) -> Option<Vec<String>> {
     Some(out)
 }
 
+/// Why a rule's command produced no usable hits.
 pub enum Failure {
     /// The program isn't on PATH (a setup error).
     Missing(String),
@@ -68,9 +67,8 @@ pub enum Failure {
     Check(String, Vec<String>),
 }
 
-/// Run `command` in `root` and return its stdout lines.
-pub fn run(command: &str, root: &Path) -> Result<Vec<String>, Failure> {
-    let words = split(command).unwrap_or_default();
+/// Run a command, split into words, in `root` and return its stdout lines.
+pub fn run(words: Vec<String>, root: &Path) -> Result<Vec<String>, Failure> {
     let Some((program, args)) = words.split_first() else {
         return Err(Failure::Check("the command is empty".into(), vec![]));
     };
@@ -88,8 +86,6 @@ pub fn run(command: &str, root: &Path) -> Result<Vec<String>, Failure> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -97,12 +93,15 @@ pub fn run(command: &str, root: &Path) -> Result<Vec<String>, Failure> {
         }
         Err(e) => return Err(Failure::Check(format!("can't run {program}: {e}"), vec![])),
     };
-    let mut stdout = child.stdout.take().expect("piped");
-    let stderr = child.stderr.take().expect("piped");
+    let (Some(mut stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
+        return Err(Failure::Check(
+            format!("can't read {program}'s output"),
+            vec![],
+        ));
+    };
     let out = std::thread::spawn(move || {
         let mut buf = Vec::new();
-        let _ = stdout.read_to_end(&mut buf);
-        buf
+        stdout.read_to_end(&mut buf).map(|_| buf)
     });
     let err = std::thread::spawn(move || {
         let mut tail = VecDeque::new();
@@ -114,22 +113,26 @@ pub fn run(command: &str, root: &Path) -> Result<Vec<String>, Failure> {
         }
         Vec::from(tail)
     });
-    let deadline = Instant::now() + TIMEOUT;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Some(status),
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(5)),
-            _ => {
-                kill(&mut child);
-                break None;
-            }
+    let status = child.wait();
+    let stdout = out.join().unwrap_or_else(|_| Ok(Vec::new()));
+    let tail = err.join().unwrap_or_default();
+    let status = match status {
+        Ok(status) => status,
+        Err(e) => {
+            return Err(Failure::Check(
+                format!("can't wait for {program}: {e}"),
+                tail,
+            ));
         }
     };
-    let stdout = out.join().unwrap_or_default();
-    let tail = err.join().unwrap_or_default();
-    let Some(status) = status else {
-        let secs = TIMEOUT.as_secs();
-        return Err(Failure::Check(format!("timed out after {secs} s"), tail));
+    let stdout = match stdout {
+        Ok(buf) => buf,
+        Err(e) => {
+            return Err(Failure::Check(
+                format!("can't read {program}'s output: {e}"),
+                tail,
+            ));
+        }
     };
     match status.code() {
         Some(0 | 1) => {}
@@ -149,18 +152,8 @@ fn path_with_necro() -> Option<std::ffi::OsString> {
     std::env::join_paths(std::iter::once(dir).chain(std::env::split_paths(&rest))).ok()
 }
 
-fn kill(child: &mut std::process::Child) {
-    #[cfg(unix)]
-    // SAFETY: signals the process group the child leads (process_group(0)).
-    unsafe {
-        libc::kill(-(child.id() as i32), libc::SIGKILL);
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
 /// One violation as printed: `path[:line[:col[-endcol]]][:label]`.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone, Eq, Ord, PartialOrd)]
 pub struct Hit {
     pub path: String,
     /// 0 for a whole-file hit.
@@ -168,6 +161,31 @@ pub struct Hit {
     pub col: usize,
     pub endcol: Option<usize>,
     pub label: String,
+}
+
+impl std::fmt::Display for Hit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.path)?;
+        if self.line == 0 {
+            if !self.label.is_empty() {
+                write!(f, ": {}", self.label)?;
+            }
+            return Ok(());
+        }
+        write!(f, ":{}", self.line)?;
+        if self.col > 0 {
+            write!(f, ":{}", self.col)?;
+            if let Some(end) = self.endcol
+                && end >= self.col
+            {
+                write!(f, "-{}", end)?;
+            }
+        }
+        if !self.label.is_empty() {
+            write!(f, ": {}", self.label)?;
+        }
+        Ok(())
+    }
 }
 
 fn number(s: &str) -> Option<usize> {

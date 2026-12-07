@@ -1,8 +1,9 @@
-# Pre-commit, tests, a Linux wheel and the crate. Every job step is one local
-# command (see Makefile): make check, make lint, make test-verbose, make wheel,
-# make package. Runs on pull requests and pushes to main. release.yml calls
-# this before its wheel matrix; it grants actions: write, which purge_caches
-# asks for.
+# Hooks (prek), tests, a Linux wheel and the crate. Every job step is one local
+# command (see Makefile): make check, make necro, make coverage, make wheel,
+# make package. Runs on pull requests and pushes to main. The test and wheel
+# jobs tee each build and test step to $CI_LOGS and upload the logs when they
+# fail (artifact logs-<job>). release.yml calls this before its wheel matrix;
+# it grants actions: write, which purge_caches asks for.
 name: build
 
 on:
@@ -53,29 +54,27 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-      - name: Rust toolchain (rustfmt, from rust-toolchain.toml)
-        run: rustup toolchain install
       # A version written into the source or docs goes stale at the next bump.
       - name: No hardcoded versions
         run: uv run --no-project scripts/release-meta.py stale
-      - name: Pre-commit environments cache
-        id: pc-cache
+      - name: Prek environments cache
+        id: prek-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          path: ~/.cache/prek
+          key: prek-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - name: Hooks (all files)
         # gitleaks scans staged changes, which CI has none of; it runs below
         # over the pushed commits instead.
         env:
-          SKIP: gitleaks,cargo-clippy,necro
+          SKIP: gitleaks,necro
         run: make check
-      - name: Pre-commit environments cache save
-        if: github.ref == 'refs/heads/main' && steps.pc-cache.outputs.cache-hit != 'true'
+      - name: Prek environments cache save
+        if: github.ref == 'refs/heads/main' && steps.prek-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          path: ~/.cache/prek
+          key: prek-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - name: Secrets (gitleaks, pushed commits)
         env:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
@@ -96,7 +95,7 @@ jobs:
         run: |
           for sha in $(git rev-list --no-merges "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"); do
             git log -1 --format=%B "$sha" > "$RUNNER_TEMP/msg"
-            uvx pre-commit@4.6.1 run no-ai-attribution --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/msg" || { echo "bad message in $sha"; exit 1; }
+            uvx prek@0.5.9 run no-ai-attribution --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/msg" || { echo "bad message in $sha"; exit 1; }
           done
 
   test:
@@ -114,8 +113,41 @@ jobs:
         with:
           # Main seeds caches every PR reads; PR runs never write their own.
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: make lint
-      - run: make test-verbose
+      - name: Log folder
+        run: mkdir -p "$RUNNER_TEMP/ci-logs" && echo "CI_LOGS=$RUNNER_TEMP/ci-logs" >> "$GITHUB_ENV"
+      - name: House rules
+        shell: bash
+        run: make necro 2>&1 | tee "$CI_LOGS/necro.log"
+      # The tests run once, instrumented, so the same run gives the rust-tests
+      # coverage; the upload is warning-only (continue-on-error plus the warn
+      # step below), never a failure.
+      - name: Coverage tools (llvm-tools, pinned cargo-llvm-cov)
+        run: |
+          rustup component add llvm-tools-preview
+          cargo install cargo-llvm-cov --version 0.9.1 --locked
+      - name: Tests (instrumented)
+        shell: bash
+        run: make coverage 2>&1 | tee "$CI_LOGS/tests.log"
+      - name: Upload rust-tests coverage
+        id: upload
+        continue-on-error: true
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: target/llvm-cov/lcov.info
+          flags: rust-tests
+          disable_search: true
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+      - name: Warn when coverage was not uploaded
+        if: steps.upload.outcome == 'failure'
+        run: echo "::warning title=Coverage not uploaded::rust-tests coverage did not reach Codecov (no CODECOV_TOKEN, or Codecov unavailable). Tests passed; coverage is informational."
+      - name: Upload step logs
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: logs-test
+          path: ${{ runner.temp }}/ci-logs/*.log
+          if-no-files-found: ignore
 
   # Proves the wheel builds and installs a working `necro`, the way pre-commit
   # will get it, and that the crate builds from what crates.io would get.
@@ -132,15 +164,29 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: make wheel
+      - name: Log folder
+        run: mkdir -p "$RUNNER_TEMP/ci-logs" && echo "CI_LOGS=$RUNNER_TEMP/ci-logs" >> "$GITHUB_ENV"
+      - name: Wheel
+        shell: bash
+        run: make wheel 2>&1 | tee "$CI_LOGS/wheel.log"
       - name: Install and run
         run: |
           uv venv "$RUNNER_TEMP/venv"
           uv pip install --python "$RUNNER_TEMP/venv" target/wheels/*.whl
           "$RUNNER_TEMP/venv/bin/necro" --version
       - name: The installed necro on each example
-        run: for d in examples/*/; do "$RUNNER_TEMP/venv/bin/necro" -C "$d" || exit 1; done
-      - run: make package
+        shell: bash
+        run: for d in examples/*/; do "$RUNNER_TEMP/venv/bin/necro" -C "$d" || exit 1; done 2>&1 | tee "$CI_LOGS/examples.log"
+      - name: Crate package
+        shell: bash
+        run: make package 2>&1 | tee "$CI_LOGS/package.log"
+      - name: Upload step logs
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: logs-wheel
+          path: ${{ runner.temp }}/ci-logs/*.log
+          if-no-files-found: ignore
 
   # The only required check; a skipped job counts as a pass.
   ci:

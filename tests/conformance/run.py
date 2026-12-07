@@ -1,10 +1,13 @@
 # /// script
 # requires-python = ">=3.11"
+# # gdtoolkit, ruff and ty for the gdscript and python cases: the same pins as pyproject.toml's extras.
+# dependencies = ["gdtoolkit==4.5.0", "ruff==0.17.5", "ty==0.0.106"]
 # ///
 """Run the conformance cases against an engine: run.py [-k TEXT] [-v] [--engine-version V] -- <engine argv>.
 
 Each case lays its files over base/ in a fresh temp dir and runs the engine
-there. Format and comparison rules: README.md. Stdlib only.
+there. Format and comparison rules: README.md. Stdlib only, plus gdtoolkit,
+ruff and ty, which uv puts on PATH for the gdscript and Python cases.
 """
 
 import os
@@ -18,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SECTION = re.compile(r"^-- (.+?) --$")
-HEADER_KEYS = {"spec", "args", "exit", "env", "git", "needs", "stdin"}
+HEADER_KEYS = {"behavior", "args", "exec", "exit", "env", "git", "needs", "stdin", "untracked"}
 
 
 def parse(path):
@@ -64,9 +67,14 @@ def normalise(text, root, version=None):
     return "\n".join(lines)
 
 
-def build_tree(root, files, git):
+def build_tree(root, files, git, untracked=(), executable=()):
     shutil.copytree(HERE / "base", root, dirs_exist_ok=True)
     for rel, text in files.items():
+        if " -> " in rel:
+            link, to = rel.split(" -> ", 1)
+            (root / link).parent.mkdir(parents=True, exist_ok=True)
+            (root / link).symlink_to(to)
+            continue
         target = root / rel
         if not text:
             if target.exists():
@@ -74,10 +82,33 @@ def build_tree(root, files, git):
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
+    for rel in executable:
+        (root / rel).chmod(0o755)
     if git:
         quiet = {"cwd": root, "check": True, "stdout": subprocess.DEVNULL}
         subprocess.run(["git", "init", "-q"], **quiet)
         subprocess.run(["git", "add", "-A"], **quiet)
+        if untracked:
+            subprocess.run(["git", "rm", "-q", "--cached", "--ignore-unmatch", "--", *untracked], **quiet)
+
+
+def file_after(root, rel, version):
+    """A path's state after the run: its text, `-> target` for a link, empty when absent."""
+    path = root / rel
+    if path.is_symlink():
+        return f"-> {os.readlink(path)}"
+    if not path.exists():
+        return ""
+    return normalise(path.read_text(encoding="utf-8"), root, version)
+
+
+def lines_match(want, got):
+    """Whether `got` matches `want`, where a line of `…` matches any number of lines."""
+    if not want:
+        return not got
+    if want[0] == "…":
+        return any(lines_match(want[1:], got[i:]) for i in range(len(got) + 1))
+    return bool(got) and want[0] == got[0] and lines_match(want[1:], got[1:])
 
 
 def check_config_errors(expected, stderr):
@@ -96,8 +127,14 @@ def run_case(path, engine, bin_dir, version):
     header, files, expect = parse(path)
     with tempfile.TemporaryDirectory(prefix="necro-case-") as tmp:
         root = Path(tmp).resolve() / "repo"
-        build_tree(root, files, header.get("git") != "false")
-        env = {k: v for k, v in os.environ.items() if k not in ("CI", "NO_COLOR")}
+        build_tree(
+            root,
+            files,
+            header.get("git") != "false",
+            shlex.split(header.get("untracked", "")),
+            shlex.split(header.get("exec", "")),
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("CI", "NO_COLOR", "GODOT")}
         env["NO_COLOR"] = "1"
         env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
         for pair in shlex.split(header.get("env", "")):
@@ -126,6 +163,14 @@ def run_case(path, engine, bin_dir, version):
                 want = normalise(expect.get(name, ""), root)
                 if got != want:
                     problems.append(diff(name, want, got))
+        for name, want in expect.items():
+            if not name.startswith("@file "):
+                continue
+            rel = name[len("@file "):]
+            got = file_after(root, rel, version)
+            want = normalise(want, root)
+            if not lines_match(want.split("\n") if want else [], got.split("\n") if got else []):
+                problems.append(diff(name, want, got))
         if proc.returncode != want_exit:
             problems.append(f"exit {proc.returncode}, want {want_exit}" + (f"\nstderr:\n{err}" if err else ""))
         return problems
@@ -136,6 +181,39 @@ def diff(name, want, got):
 
     lines = difflib.unified_diff(want.split("\n"), got.split("\n"), "want", "got", lineterm="")
     return f"{name} differs:\n" + "\n".join(lines)
+
+
+CATALOG = HERE.parent.parent / "docs" / "BEHAVIORS.md"
+ENTRY = re.compile(r"^### `([a-z0-9-]+)`$")
+PROVED = re.compile(r"^\*\*Proved by:\*\* (.+)$")
+
+
+def catalog_problems():
+    """Where docs/BEHAVIORS.md and the cases' behavior: headers disagree."""
+    proved, slug = {}, None
+    for line in CATALOG.read_text(encoding="utf-8").split("\n"):
+        if m := ENTRY.match(line):
+            slug = m.group(1)
+            if slug in proved:
+                yield f"BEHAVIORS.md: {slug} is listed twice"
+            proved[slug] = set()
+        elif (m := PROVED.match(line)) and slug:
+            proved[slug] = set(re.findall(r"`([^`]+\.case)`", m.group(1)))
+    named = {}
+    for case in sorted((HERE / "cases").rglob("*.case")):
+        rel = case.relative_to(HERE / "cases").as_posix()
+        slug = parse(case)[0].get("behavior")
+        if slug is None:
+            yield f"{rel}: no behavior: header"
+            continue
+        if slug not in proved:
+            yield f"{rel}: behavior {slug} isn't in BEHAVIORS.md"
+        named.setdefault(slug, set()).add(rel)
+    for slug, listed in proved.items():
+        for rel in sorted(named.get(slug, set()) - listed):
+            yield f"BEHAVIORS.md: {slug} doesn't list {rel}, which names it"
+        for rel in sorted(listed - named.get(slug, set())):
+            yield f"BEHAVIORS.md: {slug} lists {rel}, which doesn't name it"
 
 
 def main(argv):
@@ -165,7 +243,10 @@ def main(argv):
             print(f"ok   {name}")
     shutil.rmtree(bin_dir)
     print(f"conformance: {len(cases) - failed} of {len(cases)} passed")
-    return 1 if failed else 0
+    catalog = list(catalog_problems())
+    for problem in catalog:
+        print(f"FAIL catalog: {problem}")
+    return 1 if failed or catalog else 0
 
 
 if __name__ == "__main__":

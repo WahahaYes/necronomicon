@@ -1,0 +1,15 @@
+# override sets a pack rule's parameters: here the role words the weasel rule looks for
+behavior: pack-override
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+override:
+  rust-style/weasel-type-names: { params: { role-words: Gizmo } }
+-- src/a.rs --
+//! A.
+struct ThingGizmo {}
+struct ConfigService {}
+-- @stdout --
+src/a.rs:2:1: rust-style/weasel-type-names a type named for a role, not a thing

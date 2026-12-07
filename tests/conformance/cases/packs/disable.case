@@ -1,0 +1,10 @@
+# disable turns a pack rule off for the whole repo
+behavior: pack-disable
+args: --format terse
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+disable: [rust-style/weasel-type-names]
+-- src/a.rs --
+//! A.
+struct ConfigManager {}

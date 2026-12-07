@@ -1,0 +1,10 @@
+# an allow names a pack rule by its full name
+behavior: pack-allow
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+-- src/a.rs --
+//! A.
+struct ConfigManager {} // necro-allow rust-style/weasel-type-names: mirrors upstream's API
+-- @stdout --
+necro: allowed rust-style/weasel-type-names at src/a.rs:2:1: mirrors upstream's API

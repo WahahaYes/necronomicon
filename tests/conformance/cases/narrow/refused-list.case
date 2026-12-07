@@ -1,0 +1,6 @@
+# --list takes no files
+behavior: unscoped-flags-refuse-files
+args: --list src/a.ts
+exit: 2
+-- @stderr --
+necro: --list takes no files; drop the file arguments

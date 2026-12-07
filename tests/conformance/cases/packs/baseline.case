@@ -1,0 +1,11 @@
+# pack hits go into the baseline under their full names, unlike necro's own rules
+behavior: pack-baseline
+args: --write-baseline
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+-- src/a.rs --
+//! A.
+struct ConfigManager {}
+-- @stdout --
+necro: wrote necro.baseline.yaml (1 entry)

@@ -1,4 +1,8 @@
+<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/banner.png" width="640" alt="necronomicon: lint errors that explain themselves to coding agents. A spiral-eyed pixel robot, wrapped by a green tentacle, takes a dashed feed from a glowing, floating book."></p>
+
 # necronomicon
+
+[![PyPI](https://img.shields.io/pypi/v/necronomicon.svg)](https://pypi.org/project/necronomicon/) [![crates.io](https://img.shields.io/crates/v/necronomicon.svg)](https://crates.io/crates/necronomicon) [![Coverage](https://codecov.io/gh/WahahaYes/necronomicon/graph/badge.svg)](https://codecov.io/gh/WahahaYes/necronomicon) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/WahahaYes/necronomicon/blob/main/LICENSE)
 
 A simple way to organize a repo's pre-commit hooks for progressive disclosure, steering coding agents toward the repo's conventions and intended architecture. Each rule pairs a command that finds violations with what to say about them: what's wrong, why the rule exists, and what to do instead. An agent sees a rule only when its commit breaks it, at the line it broke, with the long form one `necro --explain` away.
 
@@ -6,7 +10,7 @@ A simple way to organize a repo's pre-commit hooks for progressive disclosure, s
 
 ## Why not AGENTS.md
 
-An instruction file is read every session, whether or not today's work touches it, and followed when the agent remembers to. A rule costs nothing until it's broken, and then it blocks the commit. Keep AGENTS.md for orientation and move its "never do X" lines into rules.
+An instruction file is read every session, whether or not today's work touches it, and followed when the agent remembers to. A rule costs nothing until it's broken, and then it blocks the commit. Use both: AGENTS.md for orientation and a one-line pointer to the rules that shape the code, rules for every "never do X" a command can check. [docs/agents-and-rules.md](https://github.com/WahahaYes/necronomicon/blob/main/docs/agents-and-rules.md) covers keeping the two in step.
 
 ## Agent mind control
 
@@ -77,26 +81,57 @@ Command: necro grep '^\s*(from|import)\s+app\b' -- 'src/core/*.py'
 - **An organizer, not a parser.** A rule's `command` is anything that prints one `path[:line[:col]]` per violation: `necro grep` for a pattern, a short script for more, or a tool you already run. necro owns the wording, allows and output, so rules work in any language.
 - **A replacement for the lint script you'd write anyway.** Repos that work with agents tend to grow a `lint_style.py` that greps for house rules and prints one-line errors. necro keeps those rules as config and adds the why, the fix and `--explain`.
 - **Exceptions with reasons.** `necro-allow <rule>: <reason>` in a comment on the line or the one above. An allow without a reason, or one that suppresses nothing, fails the run.
+- **Packs for common languages.** `include: [necro:rust]` adds Rust rules that default clippy leaves off, like no `unwrap` or `expect` outside tests, and `necro:rust-style` adds doc and naming conventions; `necro:gdscript` and `necro:gdscript-style` do the same for Godot, with gdtoolkit from the `necronomicon[gdscript]` extra and the project's own Godot for type errors and warnings; `necro:python` runs ruff and ty with the repo's own configuration, plus the checks ruff's defaults leave off (`raise … from`, `is None`, star imports, blanket `noqa`, f-strings in logging, annotations), with both from `necronomicon[python]`, and `necro:python-style` adds docstrings, pathlib and a complexity limit; `necro:agent-files` keeps AGENTS.md, CLAUDE.md and skills where every coding agent finds them. Packs are versioned with necro; `disable:` turns one off, `override:` changes the paths it judges or its parameters, and `necro --list` shows what's on.
+- **Fixes, when a rule knows one.** `necro grep --replace` fixes a pattern in place, and `autofix:` names any other fixing command (a formatter, a script). `necro --fix` applies them, then says what it changed and which hits it couldn't fix.
+- **A ratchet for rollout.** Grandfather existing hits in a committed snapshot so new ones fail alone; refresh it deliberately as debt gets fixed. See [Baseline](https://github.com/WahahaYes/necronomicon/blob/main/spec/v0.md#baseline).
 
 ## Install
 
-From PyPI, a wheel around the `necro` binary (no Rust needed): `uv tool install necronomicon` or `pipx install necronomicon`. From crates.io: `cargo install necronomicon`.
+```sh
+uv tool install necronomicon   # PyPI wheel around the necro binary, no Rust needed
+pip install necronomicon       # the same wheel, into the current environment
+cargo install necronomicon     # from crates.io, built from source
+```
 
-As a pre-commit hook, which installs the wheel into pre-commit's own environment:
+As a hook for [prek](https://github.com/j178/prek) or pre-commit, which installs the wheel into the hook's own environment:
 
 ```yaml
 - repo: local
   hooks:
     - id: necro
       name: necro
-      entry: necro
+      entry: necro --fix
       language: python
-      additional_dependencies: ['necronomicon>=0.1,<0.2']
-      pass_filenames: false
+      additional_dependencies: ['necronomicon']
+      # The published hook declares pre-commit 3.0.0 as its floor.
       always_run: true
+      require_serial: true
 ```
 
-Pin below the next 0.x: any 0.x may break the format.
+For `necro:gdscript`, install `necronomicon[gdscript]` instead, which pins gdtoolkit beside necro; its `compile` and `warnings` rules also need the Godot version `project.godot` names, as `godot` on `PATH` or `$GODOT`. For `necro:python`, `necronomicon[python]`, which pins ruff and ty.
+
+The runner passes the changed files, so a commit runs only the rules that concern them, and `--fix` applies the fixes rules carry, failing the commit until you re-stage, as a formatter does; in CI, `prek run --from-ref origin/main --to-ref HEAD` (or `pre-commit run`, the same) does it for a branch — that from-ref/to-ref form is the standard adopter pattern, and this repo dogfoods it through `make check` (every hook on every file) plus a full `make necro`. `necro` with no files checks everything.
+
+The hook floats to the latest `necronomicon` on each fresh hook environment, which is how rule fixes reach you without a bump on your side — but any 0.x may break the format, so a breaking release would break your hook too. To pin instead, name the minor you last upgraded to: `additional_dependencies: ['necronomicon==0.<minor>.*']`.
+
+As skill-only plugins (discovery and easy install; the binary above still runs the checks, no hooks or binaries ride along):
+
+- Claude Code: `/plugin marketplace add WahahaYes/necronomicon`, then `/plugin install necronomicon@necronomicon`.
+- Codex: `codex plugin marketplace add WahahaYes/necronomicon`, then install the `necronomicon` plugin (listing: `.agents/plugins/marketplace.json`).
+- OpenCode: no plugin file needed, `.agents/skills` is already a read path: `npx skills add WahahaYes/necronomicon --skill necro-adopt -a opencode`.
+
+## Quickstart
+
+```sh
+necro init       # writes a starter necro.yaml for your repo's language
+necro            # checks your code — see it catch something
+```
+
+Edit `necro.yaml` to change the starter rule or write your own ([docs/writing-rules.md](https://github.com/WahahaYes/necronomicon/blob/main/docs/writing-rules.md)), then set up the pre-commit hook above to block commits.
+
+## Skills for agents
+
+`npx skills add WahahaYes/necronomicon --skill necro-adopt` gives a coding agent a skill for setting necro up in a repo. Its last step, `necro skills install`, adds two skills versioned with your necro: `necro`, for working with its hits, and `necro-rules`, for writing rules and keeping `AGENTS.md` in step. They go in `.agents/skills`, linked from `.claude/skills`; after an upgrade, `necro --fix` rewrites them. Pass `-a <harness>` (e.g. `-a opencode`) to write to one harness's skill dir explicitly; without it the tool detects the harness.
 
 ## More
 

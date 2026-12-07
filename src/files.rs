@@ -11,9 +11,17 @@ pub fn find_root(start: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
+/// `git` that finds the repo from its working folder, ignoring GIT_DIR and
+/// GIT_WORK_TREE, which git sets for hooks in a worktree.
+pub fn git() -> Command {
+    let mut git = Command::new("git");
+    git.env_remove("GIT_DIR").env_remove("GIT_WORK_TREE");
+    git
+}
+
 /// Whether `root` is inside a git work tree.
 pub fn in_git(root: &Path) -> bool {
-    Command::new("git")
+    git()
         .args(["rev-parse", "--is-inside-work-tree"])
         .current_dir(root)
         .output()
@@ -22,7 +30,7 @@ pub fn in_git(root: &Path) -> bool {
 
 /// Every file git knows under `root` (tracked or not ignored), root-relative.
 pub fn list(root: &Path) -> Vec<String> {
-    let out = Command::new("git")
+    let out = git()
         .args([
             "ls-files",
             "-z",
@@ -58,4 +66,44 @@ pub fn absolute(cwd: &Path, path: &Path) -> PathBuf {
         }
     }
     out
+}
+
+/// A given file's path relative to `root` (with `../` when it's outside),
+/// or `None` when it isn't a file: narrowed runs drop deleted files.
+pub fn anchor(cwd: &Path, root: &Path, given: &Path) -> Option<String> {
+    let path = absolute(cwd, given);
+    if !path.is_file() {
+        return None;
+    }
+    let root = absolute(cwd, root);
+    let common = root
+        .components()
+        .zip(path.components())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let ups = root.components().count() - common;
+    let rest: Vec<String> = path
+        .components()
+        .skip(common)
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    let mut parts = vec!["..".to_string(); ups];
+    parts.extend(rest);
+    Some(parts.join("/"))
+}
+
+/// Create the symlink `link` pointing at `target`.
+#[cfg(unix)]
+pub fn symlink(target: &str, link: &Path) -> Result<(), String> {
+    std::os::unix::fs::symlink(target, link)
+        .map_err(|e| format!("can't link {}: {e}", link.display()))
+}
+
+/// Create the symlink `link` pointing at `target`.
+#[cfg(not(unix))]
+pub fn symlink(_: &str, link: &Path) -> Result<(), String> {
+    Err(format!(
+        "can't create the link {} on this system; create it by hand",
+        link.display()
+    ))
 }

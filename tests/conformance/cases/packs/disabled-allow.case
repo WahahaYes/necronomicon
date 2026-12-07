@@ -1,0 +1,13 @@
+# a disabled rule is gone, so an allow naming it suppresses nothing
+behavior: pack-disable
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+disable: [rust-style/weasel-type-names]
+-- src/a.rs --
+//! A.
+struct ConfigManager {} // necro-allow rust-style/weasel-type-names: upstream's name
+-- @stdout --
+src/a.rs:2:28: necro/unused-allow the allow for rust-style/weasel-type-names suppresses nothing
