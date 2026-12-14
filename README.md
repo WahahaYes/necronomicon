@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/banner.webp" width="640" alt="necronomicon: lint errors that explain themselves to coding agents. The name is carved into a stretched hide laced to rusted chains, beside a hook with a violet tentacle coiled about it."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/banner.webp" width="80%" alt="necronomicon: lint errors that explain themselves to coding agents. The name is carved into a stretched hide laced to rusted chains, beside a hook with a violet tentacle coiled about it."></p>
 
 # necronomicon
 
@@ -8,7 +8,7 @@ A simple way to organize a repo's pre-commit hooks for progressive disclosure, s
 
 One rule over three moments of an agent's session. Each scroll holds what entered the agent's context:
 
-<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/context-moments.webp" width="828" alt="Three scrolls of an agent's context. The rule holds: git commit passes and adds nothing. A commit breaks it: git commit fails and a short message, with file and line, what, why and fix, adds 11 lines. The agent asks for more: necro --explain adds the long form, background and examples, 22 lines more."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/context-moments.webp" width="100%" alt="Three scrolls of an agent's context. The rule holds: git commit passes and adds nothing. A commit breaks it: git commit fails and a short message, with file and line, what, why and fix, adds 11 lines. The agent asks for more: necro --explain adds the long form, background and examples, 22 lines more."></p>
 
 The agent never read the rule. It met the rule at the line that broke it, and read the long form because it chose to.
 
@@ -16,7 +16,7 @@ The agent never read the rule. It met the rule at the line that broke it, and re
 
 An instruction file is read every session, whether or not today's work touches it, and followed when the agent remembers to. A rule costs nothing until it's broken, and then it blocks the commit. Use both: AGENTS.md for orientation and a one-line pointer to the rules that shape the code, rules for every "never do X" a command can check. [docs/agents-and-rules.md](https://github.com/WahahaYes/necronomicon/blob/main/docs/agents-and-rules.md) covers keeping the two in step.
 
-<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/context-versus.webp" width="828" alt="Two scrolls of an agent's context at the end of the same session, the same height. With AGENTS.md, every rule fills a long sheet folded into two columns, ahead of the task and a passing commit. With necro, only the rule a commit broke: the task, a failed commit and its short message, necro --explain and its long form, then a passing commit."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/WahahaYes/necronomicon/main/docs/context-versus.webp" width="100%" alt="Two scrolls of an agent's context at the end of the same session, the same height. With AGENTS.md, every rule fills a long sheet folded into two columns, ahead of the task and a passing commit. With necro, only the rule a commit broke: the task, a failed commit and its short message, necro --explain and its long form, then a passing commit."></p>
 
 ## Agent mind control
 
