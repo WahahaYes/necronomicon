@@ -6,6 +6,7 @@ use crate::command;
 use crate::render;
 
 mod agent_files;
+mod behaviors;
 mod cargo;
 mod clippy;
 mod gdscan;
@@ -55,6 +56,12 @@ pub const FINDER_REGISTRY: &[FinderCapability] = &[
         run: agent_files::run,
         narrowable: false,
         fix: Fix::WithCheck(&["claude-md", "skill-link"]),
+    },
+    FinderCapability {
+        name: "behaviors",
+        run: behaviors::run,
+        narrowable: true,
+        fix: Fix::No,
     },
     FinderCapability {
         name: "cargo-manifest",

@@ -1,0 +1,28 @@
+# proof-missing: an entry with no proof and a proof that isn't a file; a section heading and a fenced entry are not entries, and a note after a path is not a proof
+behavior: behaviors-proof-missing
+args: behaviors --under tests proof-missing
+-- docs/BEHAVIORS.md --
+# Behaviors
+
+## `the planner`
+
+### `cheapest-plan-wins`
+
+**Proved by:** `scenarios/cheapest.toml`, `scenarios/gone.toml` (the cost case)
+
+### `old-saves-open`
+
+**Proved by:** `saves/v1.bin`
+
+### `plans-are-logged`
+
+```
+### `quoted-entry`
+```
+-- tests/scenarios/cheapest.toml --
+cost = 2
+-- tests/saves/v1.bin --
+v1
+-- @stdout --
+docs/BEHAVIORS.md:7:44-62: no file tests/scenarios/gone.toml
+docs/BEHAVIORS.md:13: no proof

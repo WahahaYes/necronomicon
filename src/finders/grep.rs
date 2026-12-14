@@ -116,14 +116,14 @@ pub(super) fn read_list(list: &str) -> Result<std::collections::HashSet<String>,
 
 /// The `--glob` filters, as prek reads globs: matched against the whole
 /// path, `*` crossing `/`; a leading `!` excludes.
-struct Globs {
+pub(super) struct Globs {
     include: Vec<String>,
     include_set: Option<GlobSet>,
     exclude_set: GlobSet,
 }
 
 impl Globs {
-    fn new(globs: &[String]) -> Result<Globs, String> {
+    pub(super) fn new(globs: &[String]) -> Result<Globs, String> {
         let mut include = Vec::new();
         let (mut inc, mut exc) = (GlobSetBuilder::new(), GlobSetBuilder::new());
         for raw in globs {
@@ -154,7 +154,7 @@ impl Globs {
         })
     }
 
-    fn keeps(&self, path: &str) -> bool {
+    pub(super) fn keeps(&self, path: &str) -> bool {
         self.include_set.as_ref().is_none_or(|s| s.is_match(path))
             && !self.exclude_set.is_match(path)
     }
