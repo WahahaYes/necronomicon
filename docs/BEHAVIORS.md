@@ -240,6 +240,14 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 **Proved by:** `packs/godot-arch-data-comment.case`, `packs/godot-arch-no-bare-assert.case`, `packs/godot-arch-no-res-writes.case`, `packs/godot-arch-parent-call.case`, `packs/godot-arch-resource-behavior.case`
 
+### `behaviors-pack`
+
+**Scenario:** Given `include: [necro:behaviors]` with a repo's own catalog and test files, when necro runs, then it flags a catalog entry whose proof isn't a file, a test file no entry lists, and a test defined outside the test files, except in a file the rule's `exclude` names.
+
+**Spec:** [Packs](../spec/v0.md#necrobehaviors)
+
+**Proved by:** `packs/behaviors.case`
+
 ## Commands
 
 ### `command-errors-are-check-errors`
@@ -863,6 +871,32 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 **Spec:** [Finders](../spec/v0.md#necro-header)
 
 **Proved by:** `header/unknown-extension.case`
+
+## `necro behaviors`
+
+### `behaviors-proof-missing`
+
+**Scenario:** Given a behavior catalog, when `necro behaviors proof-missing` runs, then it reports each entry with no proof and each proof that isn't a file under `--under`; a heading that isn't a slug and an entry inside a fenced block are not entries, and a binary file is a proof.
+
+**Spec:** [Finders](../spec/v0.md#necro-behaviors)
+
+**Proved by:** `behaviors/proof-missing.case`
+
+### `behaviors-unlisted-test`
+
+**Scenario:** Given a behavior catalog and globs for the test files, when `necro behaviors unlisted-test` runs, then it reports each test file no entry lists, tracked or new, and stays silent on a file several entries share and on files a `!` glob leaves out.
+
+**Spec:** [Finders](../spec/v0.md#necro-behaviors)
+
+**Proved by:** `behaviors/unlisted-test.case`
+
+### `behaviors-test-outside-tests`
+
+**Scenario:** Given a pattern for a test's definition and globs for the test files, when `necro behaviors test-outside-tests` runs, then it reports each matching line in a file that isn't a test file, and with `--files-from` only in the files listed.
+
+**Spec:** [Finders](../spec/v0.md#necro-behaviors)
+
+**Proved by:** `behaviors/test-outside-tests.case`
 
 ## `necro agent-files`
 
