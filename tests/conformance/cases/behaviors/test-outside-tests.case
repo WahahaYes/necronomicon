@@ -1,0 +1,22 @@
+# test-outside-tests: a line the pattern matches in a file that isn't a test file; test files and a narrowed run's other files stay silent
+behavior: behaviors-test-outside-tests
+args: behaviors --pattern ^\\s*#\\[test\\] --files-from changed.txt test-outside-tests -- tests/**
+-- changed.txt --
+src/cost.rs
+tests/plan.rs
+-- src/cost.rs --
+pub fn cost() -> u32 { 2 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cost_is_two() {}
+}
+-- src/route.rs --
+#[test]
+fn unchanged() {}
+-- tests/plan.rs --
+#[test]
+fn plans() {}
+-- @stdout --
+src/cost.rs:5:1-11: #[test]

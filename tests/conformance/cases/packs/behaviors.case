@@ -1,0 +1,31 @@
+# necro:behaviors with a repo's own catalog, test files and exclude: each rule reports through the pack, and the excluded source keeps its tests
+behavior: behaviors-pack
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+include: [necro:behaviors]
+override:
+  behaviors/proof-missing: { params: { catalog: CATALOG.md } }
+  behaviors/unlisted-test: { params: { catalog: CATALOG.md, tests: ['spec/**'] } }
+  behaviors/test-outside-tests: { params: { tests: ['spec/**'] }, exclude: { glob: 'src/cost.gd' } }
+-- CATALOG.md --
+### `plans-are-cheapest`
+
+**Proved by:** `spec/cost.gd`, `spec/gone.gd`
+-- spec/cost.gd --
+func test_cost() -> void:
+	pass
+-- spec/extra.gd --
+func test_extra() -> void:
+	pass
+-- src/cost.gd --
+func test_kept() -> void:
+	pass
+-- src/route.gd --
+func test_route() -> void:
+	pass
+-- @stdout --
+CATALOG.md:3:33: behaviors/proof-missing a behavior whose proof isn't there
+src/route.gd:1:1: behaviors/test-outside-tests a test defined outside the test files
+spec/extra.gd: behaviors/unlisted-test a test file no behavior lists

@@ -6,6 +6,7 @@ const PACKS: &[(&str, &str)] = &[
     ("rust", include_str!("rust.yaml")),
     ("rust-style", include_str!("rust-style.yaml")),
     ("agent-files", include_str!("agent-files.yaml")),
+    ("behaviors", include_str!("behaviors.yaml")),
     ("gdscript", include_str!("gdscript.yaml")),
     ("gdscript-style", include_str!("gdscript-style.yaml")),
     ("godot-arch", include_str!("godot-arch.yaml")),
