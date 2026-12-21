@@ -1,7 +1,17 @@
 # necronomicon's own house rules, run by the current build (the necro hook in
 # .pre-commit-config.yaml). Format: spec/v0.md.
 version: 0
-include: [necro:rust, necro:rust-style, necro:agent-files] # packs built into this necro
+include: [necro:rust, necro:rust-style, necro:agent-files, necro:behaviors] # packs built into this necro
+# docs/BEHAVIORS.md names the conformance cases that prove each entry. Unit
+# tests stay only in the kernels the CLI can't reach cheaply (baseline
+# matching, header similarity); tests/conformance.rs is the suite's runner.
+override:
+  behaviors/proof-missing: { params: { under: tests/conformance/cases } }
+  behaviors/unlisted-test:
+    params: { under: tests/conformance/cases, tests: ['tests/conformance/cases/**/*.case'] }
+  behaviors/test-outside-tests:
+    params: { tests: ['tests/conformance/cases/**/*.case'] }
+    exclude: { glob: [src/baseline.rs, src/finders/header.rs, tests/conformance.rs] }
 # Conformance cases quote rules and allows as data; each example is its own
 # adopting repo with its own necro.yaml.
 exclude: ^(tests/conformance/cases|examples)/

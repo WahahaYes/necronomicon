@@ -1,5 +1,4 @@
 # pack hits go into the baseline under their full names, unlike necro's own rules
-behavior: pack-baseline
 args: --write-baseline
 -- necro.yaml --
 version: 0

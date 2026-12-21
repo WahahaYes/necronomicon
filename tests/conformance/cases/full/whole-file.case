@@ -1,5 +1,4 @@
 # a whole-file hit names the file and shows no source
-behavior: messages-whole-file
 exit: 1
 -- necro.yaml --
 version: 0

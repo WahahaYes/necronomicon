@@ -1,5 +1,4 @@
 # necro:behaviors with a repo's own catalog, test files and exclude: each rule reports through the pack, and the excluded source keeps its tests
-behavior: behaviors-pack
 args: --format terse
 exit: 1
 -- necro.yaml --

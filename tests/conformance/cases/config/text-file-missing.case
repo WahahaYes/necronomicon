@@ -1,5 +1,4 @@
 # a text file that doesn't exist is a config error
-behavior: config-text-file-resolved
 -- necro.yaml --
 version: 0
 rules:

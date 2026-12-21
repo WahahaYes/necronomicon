@@ -1,5 +1,4 @@
 # --similar is a percent from 1 to 100
-behavior: header-similar-range
 args: header --similar 0 'SPDX-License-Identifier: Apache-2.0' -- 'src/*'
 exit: 2
 -- @stderr --

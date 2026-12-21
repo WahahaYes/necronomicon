@@ -1,8 +1,8 @@
 # Behaviors
 
-What necro's users rely on, one entry per behavior: a slug, a scenario, the spec section it comes from, and the conformance cases that prove it. Each case in `tests/conformance/cases/` names one entry in its `behavior:` header, and the suite fails when a case names a slug that isn't here or an entry's **Proved by** list differs from the cases naming it.
+What necro's users rely on, one entry per behavior: a slug, a scenario, the spec section it comes from, and the conformance cases that prove it. Proof paths are read from `tests/conformance/cases/`. Nothing in a case refers to this catalog; necro checks the link with its `necro:behaviors` pack.
 
-A bug fix adds a case to the behavior it broke. If no entry fits, add the entry first.
+A bug fix starts at the nearest existing case; it adds one only when no case can see the fault. If no entry fits a new case, add the entry first.
 
 ## A rule
 

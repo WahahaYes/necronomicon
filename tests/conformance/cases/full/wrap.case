@@ -1,5 +1,4 @@
 # why and fix wrap at 88 columns, continuation aligned under the text
-behavior: messages-wrap
 exit: 1
 -- necro.yaml --
 version: 0

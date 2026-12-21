@@ -1,5 +1,4 @@
 # a code outside necro ruff's set is a usage error
-behavior: ruff-rejects-bad-code-arguments
 args: ruff check B904 E501
 exit: 2
 -- @stderr --

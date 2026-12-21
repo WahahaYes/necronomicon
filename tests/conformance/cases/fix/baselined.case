@@ -1,5 +1,4 @@
 # --fix leaves baselined hits alone
-behavior: fix-leaves-baselined-hits
 args: --fix --format terse
 -- necro.yaml --
 version: 0

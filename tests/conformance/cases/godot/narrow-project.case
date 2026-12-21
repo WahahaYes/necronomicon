@@ -1,5 +1,4 @@
 # a listed project.godot checks every script in its project
-behavior: godot-narrowed-checks-listed-files
 args: godot --files-from list.txt warnings
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

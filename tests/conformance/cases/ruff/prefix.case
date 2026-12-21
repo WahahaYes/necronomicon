@@ -1,5 +1,4 @@
 # a code under one of the set's prefixes is accepted and reports only that code
-behavior: ruff-check-reports-given-codes
 args: ruff check PTH123
 -- src/a.py --
 import os.path

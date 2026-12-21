@@ -1,5 +1,4 @@
 # on the first hit, a label that isn't the underlined text sits beside the caret
-behavior: messages-underline-and-label
 exit: 1
 -- necro.yaml --
 version: 0

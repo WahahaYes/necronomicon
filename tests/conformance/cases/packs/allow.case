@@ -1,5 +1,4 @@
 # an allow names a pack rule by its full name
-behavior: pack-allow
 -- necro.yaml --
 version: 0
 include: [necro:rust-style]

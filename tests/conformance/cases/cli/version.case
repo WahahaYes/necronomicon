@@ -1,5 +1,4 @@
 # --version prints the engine version
-behavior: cli-version-prints
 args: --version
 -- @stdout --
 necro <version>

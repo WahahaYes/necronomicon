@@ -1,5 +1,4 @@
 # $GODOT names the Godot to run, in place of godot on PATH
-behavior: godot-runs-the-version-the-project-names
 args: godot compile
 exec: tools/godot-4.7
 env: PATH=/usr/bin:/bin GODOT=<root>/tools/godot-4.7

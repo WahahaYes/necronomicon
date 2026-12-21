@@ -1,5 +1,4 @@
 # a project.godot that names no Godot version is a check error
-behavior: godot-runs-the-version-the-project-names
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

@@ -1,5 +1,4 @@
 # override sets a pack rule's parameters: here the role words the weasel rule looks for
-behavior: pack-override
 args: --format terse
 exit: 1
 -- necro.yaml --

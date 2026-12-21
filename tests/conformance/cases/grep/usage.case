@@ -1,5 +1,4 @@
 # a finder needs its arguments
-behavior: grep-usage-errors
 args: grep
 exit: 2
 -- @stderr --

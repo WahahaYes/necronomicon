@@ -1,5 +1,4 @@
 # check <code>…: each diagnostic for the codes at its span, code in parentheses; the repo's ignore doesn't drop a set code, per-file-ignores and noqa do; other codes and parse failures aren't reported
-behavior: ruff-check-reports-given-codes
 args: ruff check B904 E711
 -- pyproject.toml --
 [tool.ruff.lint]

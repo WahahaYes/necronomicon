@@ -1,5 +1,4 @@
 # --others takes no codes of its own
-behavior: ruff-rejects-bad-code-arguments
 args: ruff check --others B904
 exit: 2
 -- @stderr --

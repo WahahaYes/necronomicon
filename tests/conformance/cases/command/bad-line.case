@@ -1,5 +1,4 @@
 # a line that doesn't parse is a check error; other rules still report
-behavior: command-errors-are-check-errors
 exit: 2
 -- necro.yaml --
 version: 0

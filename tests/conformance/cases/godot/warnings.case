@@ -1,5 +1,4 @@
 # warnings: each warning Godot gives while loading the project's scripts, at its line; engine warnings that name no script are ignored
-behavior: godot-warnings-reports-warnings
 args: godot warnings
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

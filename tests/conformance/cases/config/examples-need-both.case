@@ -1,5 +1,4 @@
 # examples show at least one bad and one good
-behavior: config-rule-examples-complete
 -- necro.yaml --
 version: 0
 rules:

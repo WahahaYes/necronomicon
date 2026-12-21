@@ -1,5 +1,4 @@
 # another spec version names both versions
-behavior: config-version-supported
 -- necro.yaml --
 version: 1
 rules: {}

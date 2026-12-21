@@ -1,5 +1,4 @@
 # --glob takes its value after = or as the next word, and keeps every one given
-behavior: grep-globs-narrow-files
 args: grep --glob=src/a.txt --glob 'src/b*' donkey
 -- src/a.txt --
 donkey

@@ -1,5 +1,4 @@
 # --rule names a rule that exists
-behavior: cli-rule-filter-validates-name
 args: --rule nope
 exit: 2
 -- @stderr --

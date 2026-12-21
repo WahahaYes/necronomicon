@@ -1,5 +1,4 @@
 # test-outside-tests: a line the pattern matches in a file that isn't a test file; test files and a narrowed run's other files stay silent
-behavior: behaviors-test-outside-tests
 args: behaviors --pattern ^\\s*#\\[test\\] --files-from changed.txt test-outside-tests -- tests/**
 -- changed.txt --
 src/cost.rs

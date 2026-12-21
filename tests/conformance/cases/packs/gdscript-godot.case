@@ -1,5 +1,4 @@
 # necro:gdscript loads each project's scripts in Godot: compile reports what stops a script loading, warnings what project.godot turns on
-behavior: gdscript-pack
 args: --format terse
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

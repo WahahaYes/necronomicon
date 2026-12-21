@@ -1,5 +1,4 @@
 # rule names are unique across necro.yaml and its includes
-behavior: config-include-merges-rules
 -- necro/more.yaml --
 rules:
   banned-word:

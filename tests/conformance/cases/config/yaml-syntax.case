@@ -1,5 +1,4 @@
 # a YAML syntax error names its position, with no key path
-behavior: config-yaml-syntax-errors
 -- necro.yaml --
 version: 0
 rules:

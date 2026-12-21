@@ -1,5 +1,4 @@
 # no necro.yaml here or above
-behavior: no-config-is-a-setup-error
 args: -C /
 exit: 2
 -- @stderr --
