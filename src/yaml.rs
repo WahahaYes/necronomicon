@@ -114,8 +114,8 @@ pub fn parse(text: &str) -> Result<Node, (Pos, String)> {
     while let Some(item) = events.next() {
         let (event, span) = item?;
         match event {
-            Event::StreamStart | Event::StreamEnd | Event::DocumentEnd => {}
-            Event::DocumentStart(..) => {
+            Event::StreamStart { .. } | Event::StreamEnd { .. } | Event::DocumentEnd { .. } => {}
+            Event::DocumentStart { .. } => {
                 documents += 1;
                 if documents > 1 {
                     return Err((pos(&span), "only one YAML document is allowed".into()));
@@ -136,31 +136,33 @@ fn node<'a>(
 ) -> Result<Node, (Pos, String)> {
     let at = pos(&span);
     let value = match event {
-        Event::Scalar(text, style, _, _) => match style {
-            ScalarStyle::Plain if matches!(&*text, "" | "~" | "null") => Value::Null,
-            ScalarStyle::Plain => Value::Plain(text.into_owned()),
+        Event::Scalar {
+            value: text, style, ..
+        } => match style {
+            ScalarStyle::Plain { .. } if matches!(&*text, "" | "~" | "null") => Value::Null,
+            ScalarStyle::Plain { .. } => Value::Plain(text.into_owned()),
             _ => Value::Str(text.into_owned()),
         },
-        Event::SequenceStart(..) => {
+        Event::SequenceStart { .. } => {
             let mut items = Vec::new();
             loop {
                 let (event, span) = next(events, at)?;
-                if matches!(event, Event::SequenceEnd) {
+                if matches!(event, Event::SequenceEnd { .. }) {
                     break;
                 }
                 items.push(node(event, span, events)?);
             }
             Value::Seq(items)
         }
-        Event::MappingStart(..) => {
+        Event::MappingStart { .. } => {
             let mut entries: Vec<(Key, Node)> = Vec::new();
             loop {
                 let (event, span) = next(events, at)?;
-                if matches!(event, Event::MappingEnd) {
+                if matches!(event, Event::MappingEnd { .. }) {
                     break;
                 }
                 let key_pos = pos(&span);
-                let Event::Scalar(name, ..) = event else {
+                let Event::Scalar { value: name, .. } = event else {
                     return Err((key_pos, "a mapping key must be a plain name".into()));
                 };
                 let name = name.into_owned();
@@ -173,7 +175,7 @@ fn node<'a>(
             }
             Value::Map(entries)
         }
-        Event::Alias(_) => return Err((at, "anchors and aliases aren't supported".into())),
+        Event::Alias { .. } => return Err((at, "anchors and aliases aren't supported".into())),
         _ => return Err((at, "unexpected YAML structure".into())),
     };
     Ok(Node { value, pos: at })
