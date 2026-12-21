@@ -342,11 +342,11 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 ### `grep-globs-narrow-files`
 
-**Scenario:** Given `--glob`s, when necro grep runs, then it keeps files matching the whole-path globs (`*` crossing `/`, a leading `!` excluding) that also pass the pathspecs.
+**Scenario:** Given `--glob`s, each as `--glob=<glob>` or `--glob <glob>`, when necro grep runs, then it keeps files matching the whole-path globs (`*` crossing `/`, a leading `!` excluding) that also pass the pathspecs.
 
 **Spec:** [Finders](../spec/v0.md#necro-grep)
 
-**Proved by:** `grep/globs.case`, `grep/glob-pathspecs.case`
+**Proved by:** `grep/globs.case`, `grep/glob-pathspecs.case`, `grep/glob-forms.case`
 
 ### `grep-pathspecs-read-as-git-grep`
 
@@ -374,11 +374,11 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 ### `grep-usage-errors`
 
-**Scenario:** Given a missing regex, an invalid regex or an invalid glob, when necro grep runs, then it reports a usage error and exits 2.
+**Scenario:** Given a missing regex, an invalid regex, an invalid glob or an option without its value, when necro grep runs, then it reports a usage error and exits 2.
 
 **Spec:** [Finders](../spec/v0.md#finders)
 
-**Proved by:** `grep/usage.case`, `grep/bad-regex.case`, `grep/bad-glob.case`
+**Proved by:** `grep/usage.case`, `grep/bad-regex.case`, `grep/bad-glob.case`, `grep/missing-value.case`
 
 ## `necro clippy`
 
@@ -616,11 +616,11 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 ### `gdscan-rejects-an-unknown-check`
 
-**Scenario:** Given a check `gdscan` doesn't know, when `gdscan` runs, then it exits 2 with the usage line naming the checks it takes.
+**Scenario:** Given a check `gdscan` doesn't know, or none, when `gdscan` runs, then it exits 2 with the usage line naming the checks it takes.
 
 **Spec:** [Finders](../spec/v0.md#finders)
 
-**Proved by:** `gdscan/usage.case`
+**Proved by:** `gdscan/usage.case`, `gdscan/no-check.case`
 
 ### `only-spacing-can-write`
 
