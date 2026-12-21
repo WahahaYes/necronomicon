@@ -1,0 +1,23 @@
+# a test folder the whole run leaves out still has its unlisted tests reported, on the catalog
+behavior: behaviors-unlisted-test
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+include: [necro:behaviors]
+exclude: ^spec/
+override:
+  behaviors/unlisted-test: { params: { tests: ['spec/**'] } }
+  behaviors/test-outside-tests: { params: { tests: ['spec/**'] } }
+-- docs/BEHAVIORS.md --
+### `plans-are-cheapest`
+
+**Proved by:** `spec/cost.gd`
+-- spec/cost.gd --
+func test_cost() -> void:
+	pass
+-- spec/extra.gd --
+func test_extra() -> void:
+	pass
+-- @stdout --
+docs/BEHAVIORS.md: behaviors/unlisted-test a test file no behavior lists (spec/extra.gd)

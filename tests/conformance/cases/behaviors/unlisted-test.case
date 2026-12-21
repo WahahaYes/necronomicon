@@ -1,4 +1,4 @@
-# unlisted-test: a test file on no entry; a file two entries share, a file a ! glob leaves out and a new untracked file are judged alike
+# unlisted-test: a test file on no entry, reported on the catalog with its path; a file two entries share, a file a ! glob leaves out and a new untracked file are judged alike
 behavior: behaviors-unlisted-test
 args: behaviors --catalog CATALOG.md unlisted-test -- tests/** !tests/helpers/**
 untracked: tests/test_new.py
@@ -21,5 +21,5 @@ def test_new(): ...
 -- tests/helpers/world.py --
 WORLD = {}
 -- @stdout --
-tests/test_new.py
-tests/test_retry.py
+CATALOG.md: tests/test_new.py
+CATALOG.md: tests/test_retry.py

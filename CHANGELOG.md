@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`behaviors/unlisted-test`** reports on the catalog, labelled with the test's path (`docs/BEHAVIORS.md: tests/test_x.py`), so a repo that leaves its test or fixture folder out of the run with a top-level `exclude` still sees unlisted tests.
+
 ## 0.6.1 - 2026-12-20
 
 - **`necro:behaviors`**, an opt-in pack that checks a behavior catalog against the tests that prove it, in any language: `proof-missing` (an entry of `docs/BEHAVIORS.md` with no `**Proved by:**` path, or one naming a file that isn't there), `unlisted-test` (a test file no entry lists) and `test-outside-tests` (a test defined outside the test files; a repo names the sources that keep their own tests in the rule's `exclude`). The catalog, the globs for test files and the pattern for a test's definition are parameters. `necro behaviors` is the finder behind it.

@@ -884,11 +884,11 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 ### `behaviors-unlisted-test`
 
-**Scenario:** Given a behavior catalog and globs for the test files, when `necro behaviors unlisted-test` runs, then it reports each test file no entry lists, tracked or new, and stays silent on a file several entries share and on files a `!` glob leaves out.
+**Scenario:** Given a behavior catalog and globs for the test files, when `necro behaviors unlisted-test` runs, then it reports each test file no entry lists, tracked or new, as a whole-file hit on the catalog labelled with the test's path, so a test folder the run leaves out still shows it, and stays silent on a file several entries share and on files a `!` glob leaves out.
 
 **Spec:** [Finders](../spec/v0.md#necro-behaviors)
 
-**Proved by:** `behaviors/unlisted-test.case`
+**Proved by:** `behaviors/unlisted-test.case`, `packs/behaviors-excluded-tests.case`
 
 ### `behaviors-test-outside-tests`
 
