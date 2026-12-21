@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **`necro:behaviors`**, an opt-in pack that checks a behavior catalog against the tests that prove it, in any language: `proof-missing` (an entry of `docs/BEHAVIORS.md` with no `**Proved by:**` path, or one naming a file that isn't there), `unlisted-test` (a test file no entry lists) and `test-outside-tests` (a test defined outside the test files; a repo names the sources that keep their own tests in the rule's `exclude`). The catalog, the globs for test files and the pattern for a test's definition are parameters. `necro behaviors` is the finder behind it.
 - **`necro init`** writes a starter `necro.yaml` with one rule for the repo's main language (Python, Rust, GDScript, Go or JS/TS, detected from tracked file extensions), a commented pack suggestion where one exists, and a pointer to the docs. It refuses when `necro.yaml` already exists. Running `necro` with no config now suggests it.
 
 ## 0.6.0 - 2026-11-19

@@ -1,0 +1,65 @@
+# The necro:behaviors pack (spec: Packs), built into the binary: opt-in checks
+# of a behavior catalog against the tests that prove it. Rule names get the
+# `behaviors/` prefix. The catalog names its proofs by path and tests name
+# nothing, so no rule reads a language: the catalog, the test files and what
+# defines a test are parameters. No rule has files:, since a deleted or renamed
+# test is what the first two catch, and a narrowed run isn't given those.
+rules:
+  proof-missing:
+    command: necro behaviors --catalog {catalog} --under={under} proof-missing
+    params: { catalog: docs/BEHAVIORS.md, under: '' }
+    message: a behavior whose proof isn't there
+    why: the catalog is where a reader finds the evidence for a promise; an entry with no proof, or one naming a file that moved or went, sends them nowhere, and nobody notices the promise lost its test.
+    fix: name the test or fixture that proves it on the entry's `**Proved by:**` line, as a backticked path; if the behavior went with its test, remove the entry.
+    details: |
+      The catalog (`catalog`, `docs/BEHAVIORS.md` by default) holds one entry
+      per behavior: a heading whose text is one backticked slug, and under it
+      a line starting `**Proved by:**` that lists paths in backticks. Each
+      path must be a file git tracks, or a new one it doesn't ignore. Paths
+      are read from the repo root, or from the folder `under` names:
+      `override: {behaviors/proof-missing: {params: {under: tests/cases}}}`.
+      Text after a path on that line, such as a note in brackets, is ignored.
+      A repo with no catalog file gets no hits.
+    examples:
+      bad: '**Proved by:** `tests/scenarios/cheapest-plan.toml` (since renamed)'
+      good: '**Proved by:** `tests/scenarios/cheapest-plan-wins.toml`'
+  unlisted-test:
+    command: necro behaviors --catalog {catalog} --under={under} unlisted-test -- {tests}
+    params:
+      catalog: docs/BEHAVIORS.md
+      under: ''
+      tests: ['**/test_*.py', '**/*_test.py', '**/test_*.gd', '**/tests/**/*.rs', '**/*_test.go', '**/*.{test,spec}.{js,jsx,ts,tsx}']
+    message: a test file no behavior lists
+    why: a test earns its place by the behavior it proves; a file the catalog doesn't name is a test nobody decided to keep, and suites grow one such file at a time.
+    fix: list the file on the `**Proved by:**` line of the behavior it proves, adding the entry first if the behavior is new; if an existing test already proves it, strengthen that one and drop this file.
+    details: |
+      `tests` says which files are test files: globs matched against the
+      whole path, `*` crossing `/`, a leading `!` leaving files out (helpers,
+      a shared runner). A repo sets the same `catalog`, `under` and `tests`
+      here as on the pack's other rules. One file may be listed by several
+      entries, and one entry may list several files. A repo with no catalog
+      file gets no hits.
+    examples:
+      bad: 'tests/test_retry_once_more.py, on no entry'
+      good: '**Proved by:** `tests/test_retry.py`'
+  test-outside-tests:
+    command: necro behaviors --pattern {pattern} test-outside-tests -- {tests}
+    params:
+      pattern: '^\s*#\[(\w+::)*test\b|^\s*(async\s+)?def\s+test_\w*\s*\(|^\s*func\s+test_\w*\s*\('
+      tests: ['**/test_*.py', '**/*_test.py', '**/test_*.gd', '**/tests/**/*.rs', '**/*_test.go', '**/*.{test,spec}.{js,jsx,ts,tsx}']
+    message: a test defined outside the test files
+    why: a test beside the code can reach what the code keeps private, so it pins how the code is built instead of what it does, and it grows where neither the catalog nor a reviewer counting test files sees it.
+    fix: prove the behavior from a test file, through the public surface; for a file that should hold its own tests, add it to this rule's `exclude` with `override`.
+    details: |
+      `pattern` is what defines a test: by default Rust's `#[test]` (and
+      `#[tokio::test]`), Python's `def test_…(` and GDScript's
+      `func test_…(`. `tests` is the same list as on
+      `behaviors/unlisted-test`. Where a language keeps tests beside the code
+      by convention (Go's `_test.go`, `*.test.ts`), those files match `tests`
+      and nothing is reported. A repo that keeps unit tests in its sources
+      on purpose names those files:
+      `override: {behaviors/test-outside-tests: {exclude: {glob: 'src/{parser,cost}.rs'}}}`,
+      or turns the rule off with `disable`.
+    examples:
+      bad: 'src/planner.rs: #[test]'
+      good: 'tests/planner.rs: #[test]'
