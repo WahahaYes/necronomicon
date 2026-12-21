@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.2 - 2026-12-20
+
 - **`behaviors/unlisted-test`** reports on the catalog, labelled with the test's path (`docs/BEHAVIORS.md: tests/test_x.py`), so a repo that leaves its test or fixture folder out of the run with a top-level `exclude` still sees unlisted tests.
 - **Whole-file hits with a label** are told apart by it: `terse` prints ` (label)` after the message, `full` shows each one instead of counting them past 4 repeats, and the baseline fingerprints them by label. A baseline entry for a labelled whole-file hit written by an older necro no longer matches: refresh with `necro --write-baseline`.
 
