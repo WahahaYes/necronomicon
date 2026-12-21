@@ -64,7 +64,7 @@ pub fn run(args: &[String]) -> Result<Vec<Hit>, String> {
             let Some(entries) = entries(catalog) else {
                 return Ok(Vec::new());
             };
-            Ok(unlisted_test(&entries, under, &tests, &files()?))
+            Ok(unlisted_test(catalog, &entries, under, &tests, &files()?))
         }
         "test-outside-tests" => {
             let tests = test_globs(&parsed.pathspecs)?;
@@ -226,8 +226,10 @@ fn proof_missing(
     hits
 }
 
-/// Test files that no entry lists as a proof.
+/// Test files that no entry lists as a proof, each a whole-file hit on the
+/// catalog labelled with its path.
 fn unlisted_test(
+    catalog: &str,
     entries: &[Entry],
     under: &str,
     tests: &Globs,
@@ -242,11 +244,11 @@ fn unlisted_test(
         .iter()
         .filter(|path| tests.keeps(path) && !listed.contains(*path))
         .map(|path| Hit {
-            path: path.clone(),
+            path: catalog.to_string(),
             line: 0,
             col: 0,
             endcol: None,
-            label: String::new(),
+            label: path.clone(),
         })
         .collect()
 }

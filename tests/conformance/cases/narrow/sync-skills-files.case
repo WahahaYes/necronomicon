@@ -47,4 +47,4 @@ description: Canary.
 
 Drifted.
 -- @stdout --
-plugins/p/skills/necro/SKILL.md: plugin-skills-sync a plugin skill copy that differs from its canonical skill
+plugins/p/skills/necro/SKILL.md: plugin-skills-sync a plugin skill copy that differs from its canonical skill (differs from .agents/skills/necro/SKILL.md)

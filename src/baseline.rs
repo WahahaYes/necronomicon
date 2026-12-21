@@ -358,11 +358,11 @@ pub fn fingerprint(source: Option<&str>) -> String {
     }
 }
 
-/// The fingerprint of a diagnostic: whole-file hits (line 0) are always
-/// the empty string.
+/// The fingerprint of a diagnostic: a whole-file hit's (line 0) is its
+/// label.
 pub fn fingerprint_for(d: &Diagnostic) -> String {
     if d.line == 0 {
-        String::new()
+        d.label.clone()
     } else {
         fingerprint(d.source.as_deref())
     }

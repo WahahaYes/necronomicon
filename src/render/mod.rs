@@ -106,12 +106,17 @@ pub fn text(text: &str) {
 pub fn terse(report: &Report) {
     let mut out = std::io::stdout().lock();
     for d in &report.diagnostics {
-        let at = if d.line == 0 {
-            d.file.clone()
+        let (at, label) = if d.line == 0 {
+            let label = if d.label.is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", d.label)
+            };
+            (d.file.clone(), label)
         } else {
-            format!("{}:{}:{}", d.file, d.line, d.col)
+            (format!("{}:{}:{}", d.file, d.line, d.col), String::new())
         };
-        let _ = writeln!(out, "{at}: {} {}", d.rule, d.message);
+        let _ = writeln!(out, "{at}: {} {}{label}", d.rule, d.message);
     }
 }
 

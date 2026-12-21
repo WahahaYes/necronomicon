@@ -28,4 +28,4 @@ func test_route() -> void:
 -- @stdout --
 CATALOG.md:3:33: behaviors/proof-missing a behavior whose proof isn't there
 src/route.gd:1:1: behaviors/test-outside-tests a test defined outside the test files
-spec/extra.gd: behaviors/unlisted-test a test file no behavior lists
+CATALOG.md: behaviors/unlisted-test a test file no behavior lists (spec/extra.gd)

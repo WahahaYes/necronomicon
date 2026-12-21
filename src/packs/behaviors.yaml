@@ -33,6 +33,9 @@ rules:
     why: a test earns its place by the behavior it proves; a file the catalog doesn't name is a test nobody decided to keep, and suites grow one such file at a time.
     fix: list the file on the `**Proved by:**` line of the behavior it proves, adding the entry first if the behavior is new; if an existing test already proves it, strengthen that one and drop this file.
     details: |
+      Each hit is on the catalog, labelled with the test's path, so a test
+      folder the repo's top-level `exclude` leaves out still shows it; an
+      allow on the catalog's first line silences every one.
       `tests` says which files are test files: globs matched against the
       whole path, `*` crossing `/`, a leading `!` leaving files out (helpers,
       a shared runner). A repo sets the same `catalog`, `under` and `tests`

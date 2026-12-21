@@ -1,0 +1,37 @@
+# whole-file hits with labels are each shown past 4 repeats, since the label is what tells them apart
+behavior: messages-folded-repeats
+exit: 1
+-- necro.yaml --
+version: 0
+rules:
+  unlisted:
+    command: >-
+      printf 'docs/list.md: tests/%s.py\n' a b c d e f
+    message: Unlisted
+    why: Because.
+    fix: List it.
+-- docs/list.md --
+# List
+-- @stdout --
+error[unlisted]: Unlisted
+ --> docs/list.md (tests/a.py)
+  = why: Because.
+  = fix: List it.
+  = more: necro --explain unlisted
+
+error[unlisted]: also at docs/list.md: tests/b.py
+   = fix: List it.
+
+error[unlisted]: also at docs/list.md: tests/c.py
+   = fix: List it.
+
+error[unlisted]: also at docs/list.md: tests/d.py
+   = fix: List it.
+
+error[unlisted]: also at docs/list.md: tests/e.py
+   = fix: List it.
+
+error[unlisted]: also at docs/list.md: tests/f.py
+   = fix: List it.
+
+necro: 6 errors (unlisted ×6)
