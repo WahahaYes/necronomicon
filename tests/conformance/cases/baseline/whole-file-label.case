@@ -1,0 +1,24 @@
+# whole-file hits in one file are told apart by their labels: one baselined label is silenced, a new one fails
+behavior: baseline-fingerprint-matching
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+rules:
+  unlisted:
+    command: >-
+      printf 'docs/list.md: tests/a.py\ndocs/list.md: tests/b.py\n'
+    message: Unlisted
+    why: Because.
+    fix: List it.
+-- docs/list.md --
+# List
+-- necro.baseline.yaml --
+version: 1
+entries:
+  - rule: "unlisted"
+    path: "docs/list.md"
+    fingerprint: "tests/a.py"
+    line: 0
+-- @stdout --
+docs/list.md: unlisted Unlisted (tests/b.py)

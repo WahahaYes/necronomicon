@@ -1084,11 +1084,11 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 ### `baseline-fingerprint-matching`
 
-**Scenario:** Given a baseline entry, when a hit's source line matches the fingerprint (trimmed, before any allow), then it is silenced; a token change fails and leaves the entry stale; identical lines share one bucket so one entry silences one hit and the excess fails.
+**Scenario:** Given a baseline entry, when a hit's source line matches the fingerprint (trimmed, before any allow), then it is silenced; a token change fails and leaves the entry stale; identical lines share one bucket so one entry silences one hit and the excess fails; whole-file hits in one file are told apart by their labels.
 
 **Spec:** [Baseline](../spec/v0.md#baseline)
 
-**Proved by:** `baseline/edited-line.case`, `baseline/over-count.case`
+**Proved by:** `baseline/edited-line.case`, `baseline/over-count.case`, `baseline/whole-file-label.case`
 
 ### `baseline-line-is-hint`
 
@@ -1330,11 +1330,11 @@ A bug fix adds a case to the behavior it broke. If no entry fits, add the entry 
 
 ### `messages-folded-repeats`
 
-**Scenario:** Given more than 4 repeats of a rule in a file, when necro prints in full, then the first 4 are shown with location and fix and the rest are counted as `N more in <file>`.
+**Scenario:** Given more than 4 repeats of a rule in a file, when necro prints in full, then the first 4 are shown with location and fix and the rest are counted as `N more in <file>`, except whole-file hits with a label, which are each shown.
 
 **Spec:** [Messages](../spec/v0.md#messages)
 
-**Proved by:** `full/folded.case`
+**Proved by:** `full/folded.case`, `full/folded-whole-file.case`
 
 ## CLI
 

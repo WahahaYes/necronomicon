@@ -80,7 +80,7 @@ pub fn render(report: &Report) -> String {
         *n += 1;
         if *n == 1 {
             first(&mut out, &head, d);
-        } else if *n <= REPEATS + 1 {
+        } else if *n <= REPEATS + 1 || (d.line == 0 && !d.label.is_empty()) {
             let label = if d.label.is_empty() {
                 String::new()
             } else {
