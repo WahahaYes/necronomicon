@@ -1,5 +1,4 @@
 # a Godot whose major.minor differs from the version project.godot names is a check error naming both; patch releases may differ
-behavior: godot-runs-the-version-the-project-names
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin FAKE_GODOT_VERSION=4.6.2.stable.official.x

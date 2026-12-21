@@ -1,5 +1,4 @@
 # whole-file hits in one file are told apart by their labels: one baselined label is silenced, a new one fails
-behavior: baseline-fingerprint-matching
 args: --format terse
 exit: 1
 -- necro.yaml --

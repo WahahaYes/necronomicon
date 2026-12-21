@@ -1,5 +1,4 @@
 # version is required
-behavior: config-version-required
 -- necro.yaml --
 rules: {}
 -- @config-error --

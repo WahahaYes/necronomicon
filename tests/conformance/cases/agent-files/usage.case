@@ -1,5 +1,4 @@
 # only claude-md and skill-link can write
-behavior: agent-files-usage-valid-checks
 args: agent-files --write stale-skill
 exit: 2
 -- @stderr --

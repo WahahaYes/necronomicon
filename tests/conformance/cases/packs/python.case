@@ -1,5 +1,4 @@
 # necro:python runs ruff's defaults and formatter, ty's type checks, and its own selection: raise-from, is-compare, star-import, blanket-ignore, logging-fstring, and annotations outside tests
-behavior: python-pack
 args: --format terse
 exit: 1
 -- necro.yaml --

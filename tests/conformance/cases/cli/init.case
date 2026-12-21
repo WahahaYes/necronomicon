@@ -1,5 +1,4 @@
 # necro init writes a starter necro.yaml when none exists
-behavior: cli-init-writes-starter-config
 args: init
 -- necro.yaml --
 -- src/main.py --

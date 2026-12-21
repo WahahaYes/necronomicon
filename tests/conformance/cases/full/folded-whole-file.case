@@ -1,5 +1,4 @@
 # whole-file hits with labels are each shown past 4 repeats, since the label is what tells them apart
-behavior: messages-folded-repeats
 exit: 1
 -- necro.yaml --
 version: 0

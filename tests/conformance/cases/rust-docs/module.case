@@ -1,5 +1,4 @@
 # module: a file whose first line past blanks, plain // comments and inner attributes isn't //!; an empty file passes
-behavior: rust-docs-module-doc-required
 args: rust-docs module
 -- src/a.rs --
 #![allow(dead_code)]

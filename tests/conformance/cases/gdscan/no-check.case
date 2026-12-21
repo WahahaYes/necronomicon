@@ -1,0 +1,5 @@
+# gdscan needs a check named
+args: gdscan
+exit: 2
+-- @stderr --
+necro: gdscan: name a check: necro gdscan [--files-from <file>] [--header <n>] [--item <n>] [--write [--only-at <file>]] (spacing|inline-lambda|doc-length|export-doc|uid|physics-context|resource-behavior|res-write|class-by-name|data-comment) [-- <pathspec>…]

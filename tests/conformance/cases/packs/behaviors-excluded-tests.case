@@ -1,5 +1,4 @@
 # a test folder the whole run leaves out still has its unlisted tests reported, on the catalog
-behavior: behaviors-unlisted-test
 args: --format terse
 exit: 1
 -- necro.yaml --

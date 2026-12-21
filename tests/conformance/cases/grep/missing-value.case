@@ -1,0 +1,5 @@
+# an option at the end of the line has no value: a usage error naming it
+args: grep donkey --glob
+exit: 2
+-- @stderr --
+necro: grep: --glob needs a value: necro grep [--skip-comments <marker>]… [--glob <glob>]… [--files-from <file>] [--replace <text> [--write] [--only-at <file>]] <regex> [-- <pathspec>…]

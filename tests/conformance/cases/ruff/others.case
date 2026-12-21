@@ -1,5 +1,4 @@
 # --others: ruff's defaults and the repo's selection, minus the fixed set and --except; a noqa for a set code isn't unused; a file ruff can't parse is a hit here
-behavior: ruff-others-reports-other-diagnostics
 args: ruff check --others --except=I
 -- pyproject.toml --
 [tool.ruff.lint]

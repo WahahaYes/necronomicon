@@ -1,5 +1,4 @@
 # an included file holds only rules
-behavior: config-include-merges-rules
 -- necro/more.yaml --
 version: 0
 rules: {}

@@ -1,5 +1,4 @@
 # a project with no .godot cache is imported before it's checked; the project at the root maps res:// to the root
-behavior: godot-imports-when-the-cache-is-missing-or-stale
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

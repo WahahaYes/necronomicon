@@ -1,5 +1,4 @@
 # necro:python-style adds docstrings on public names outside tests, pathlib over os.path, and ruff's complexity limit
-behavior: python-style-pack
 args: --format terse
 exit: 1
 -- necro.yaml --

@@ -1,5 +1,4 @@
 # --write rewrites the matches and prints the hits it replaced
-behavior: write-rewrites-matches
 args: grep --replace '' --write '[ \t]+$' -- 'src/*'
 -- src/a.gd --
 var a = 1   

@@ -1,5 +1,4 @@
 # --write and --only-at need --replace
-behavior: write-rewrites-matches
 args: grep --write donkey -- 'src/*'
 exit: 2
 -- @stderr --

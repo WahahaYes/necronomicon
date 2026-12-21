@@ -1,5 +1,4 @@
 # an unknown option is a usage error
-behavior: cli-unknown-option-error
 args: --nope
 exit: 2
 -- @stderr --

@@ -1,5 +1,4 @@
 # proof-missing: an entry with no proof and a proof that isn't a file; a section heading and a fenced entry are not entries, and a note after a path is not a proof
-behavior: behaviors-proof-missing
 args: behaviors --under tests proof-missing
 -- docs/BEHAVIORS.md --
 # Behaviors

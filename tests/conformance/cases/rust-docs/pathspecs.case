@@ -1,5 +1,4 @@
 # pathspecs narrow the files, and only tracked .rs files are read
-behavior: rust-docs-pathspecs-narrow-files
 args: rust-docs module -- 'src/keep/*'
 -- src/keep/a.rs --
 fn a() {}

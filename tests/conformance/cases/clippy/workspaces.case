@@ -1,5 +1,4 @@
 # every workspace below the working folder runs, a nested one with its own [workspace] included
-behavior: clippy-checks-each-workspace
 args: clippy unwrap_used
 -- app/Cargo.toml --
 [package]

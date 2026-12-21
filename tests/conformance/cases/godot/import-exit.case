@@ -1,5 +1,4 @@
 # an import that exits nonzero but writes the class cache, as Godot's .NET builds do on a project without C#, counts as done
-behavior: godot-imports-when-the-cache-is-missing-or-stale
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

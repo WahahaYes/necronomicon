@@ -1,5 +1,4 @@
 # --tests adds test targets and #[cfg(test)] code
-behavior: clippy-tests-includes-test-code
 args: clippy --tests unwrap_used
 -- Cargo.toml --
 [package]

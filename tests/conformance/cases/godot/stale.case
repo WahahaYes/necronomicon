@@ -1,5 +1,4 @@
 # an error that reads as a stale class cache imports once and checks again; what remains after is reported
-behavior: godot-imports-when-the-cache-is-missing-or-stale
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

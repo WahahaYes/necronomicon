@@ -1,5 +1,4 @@
 # a regex that doesn't parse is a usage error
-behavior: grep-usage-errors
 args: grep '('
 exit: 2
 -- @stderr --

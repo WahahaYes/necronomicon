@@ -1,5 +1,4 @@
 # a glob that doesn't parse is a usage error
-behavior: grep-usage-errors
 args: grep --glob 'src/[' donkey
 exit: 2
 -- @stderr --

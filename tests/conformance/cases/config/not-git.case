@@ -1,5 +1,4 @@
 # the root must be inside a git work tree
-behavior: config-git-worktree-required
 git: false
 exit: 2
 -- @stderr --

@@ -1,5 +1,4 @@
 # a Godot older than 4.5, which prints no GDScript warnings, is a check error even when the project names it
-behavior: godot-runs-the-version-the-project-names
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin FAKE_GODOT_VERSION=4.3.stable.official.x

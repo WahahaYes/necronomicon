@@ -1,5 +1,4 @@
 # a check is required, and limits are whole numbers of lines
-behavior: rust-docs-rejects-bad-arguments
 args: rust-docs length --item 0
 exit: 2
 -- @stderr --

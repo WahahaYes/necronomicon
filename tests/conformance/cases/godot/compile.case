@@ -1,5 +1,4 @@
 # compile: each error that stops a script loading, at its line in the project's folder; two on one line are one, a failed dependency is a whole-file hit; hidden and .gdignore folders aren't loaded
-behavior: godot-compile-reports-load-errors
 args: godot compile
 exec: bin/godot
 env: PATH=<root>/bin:/usr/bin:/bin

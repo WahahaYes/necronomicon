@@ -1,5 +1,4 @@
 # each ty diagnostic at its span with the rule in parentheses; the repo's ty config applies: an allowed unresolved import, an excluded folder and a ty: ignore comment report nothing
-behavior: ty-reports-diagnostics
 args: ty
 -- pyproject.toml --
 [project]

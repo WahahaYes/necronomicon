@@ -1,5 +1,4 @@
 # gdscan needs a check it knows
-behavior: gdscan-rejects-an-unknown-check
 args: gdscan nope
 exit: 2
 -- @stderr --

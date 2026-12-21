@@ -1,5 +1,4 @@
 # --match keeps and --skip drops hits by the span's text
-behavior: clippy-match-skip-filter-hits
 args: clippy --match '"kept' --skip 'kept not' expect_used
 -- Cargo.toml --
 [package]

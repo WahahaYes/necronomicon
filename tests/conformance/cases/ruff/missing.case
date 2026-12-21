@@ -1,5 +1,4 @@
 # without ruff on PATH, the finder names the extra that installs it
-behavior: missing-ruff-names-the-extra
 args: ruff check B904
 env: PATH=/usr/bin:/bin
 exit: 2

@@ -1,5 +1,4 @@
 # a disabled rule is gone, so an allow naming it suppresses nothing
-behavior: pack-disable
 args: --format terse
 exit: 1
 -- necro.yaml --
