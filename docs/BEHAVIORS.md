@@ -1330,7 +1330,7 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `messages-folded-repeats`
 
-**Scenario:** Given more than 4 repeats of a rule in a file, when necro prints in full, then the first 4 are shown with location and fix and the rest are counted as `N more in <file>`, except whole-file hits with a label, which are each shown.
+**Scenario:** Given more than 4 repeats of a rule in a file, when necro prints in full, then the first 4 are shown with location and fix and the rest are counted as `N more in <file>`, or named by location when it is the only one in its file, except whole-file hits with a label, which are each shown.
 
 **Spec:** [Messages](../spec/v0.md#messages)
 

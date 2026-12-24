@@ -1,4 +1,4 @@
-# past 4 repeats per rule, the rest are counted per file
+# past 4 repeats per rule, the rest are counted per file; a file with a single hit, none shown yet, is named by it
 exit: 1
 -- src/a.ts --
 donkey
@@ -8,6 +8,8 @@ donkey
 donkey
 donkey
 donkey
+donkey
+-- src/c.ts --
 donkey
 -- @stdout --
 error[banned-word]: Banned word
@@ -33,5 +35,6 @@ error[banned-word]: also at src/b.ts:2:1: donkey
    = fix: Say good.
 
 error[banned-word]: 2 more in src/b.ts
+error[banned-word]: also at src/c.ts:1:1: donkey
 
-necro: 7 errors (banned-word ×7)
+necro: 8 errors (banned-word ×8)
