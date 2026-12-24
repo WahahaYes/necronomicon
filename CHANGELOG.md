@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`necro --fix` no longer reads every untracked file into memory.** It held the whole content of each modified or untracked file to count what a fix changed, so a large build folder git doesn't ignore could take all of a machine's memory. It now reads only the files with hits, and when no hit has a fix it stops after the first check.
+- **`git grep` runs on 4 threads**, not one per core, wherever necro searches with it: each thread loads a whole file, so large untracked files took memory for every core. git's `grep.threads` setting overrides it.
+
 ## 0.6.3 - 2026-12-23
 
 - **Shared `params:` at the top of `necro.yaml`.** A value several rules use, such as the folders that aren't shipped code, gets one home: any rule in `necro.yaml` or an include names it as `{name}`, and `override:` passes it to a pack rule (`tests: '{tests}'` on both `necro:behaviors` rules that ask). `--explain` marks it `(shared)`. `files:` and `exclude:` take parameters now, a rule's own included.

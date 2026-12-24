@@ -19,6 +19,23 @@ pub fn git() -> Command {
     git
 }
 
+/// `git grep` in `dir`, on 4 threads unless git's `grep.threads` is set. Each
+/// thread loads a whole file, so git's own default, one per core, multiplies
+/// the memory large untracked files take.
+pub fn git_grep(dir: &Path) -> Command {
+    let set = git()
+        .args(["config", "--get", "grep.threads"])
+        .current_dir(dir)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    let mut grep = git();
+    grep.current_dir(dir).arg("grep");
+    if !set {
+        grep.arg("--threads=4");
+    }
+    grep
+}
+
 /// Whether `root` is inside a git work tree.
 pub fn in_git(root: &Path) -> bool {
     git()

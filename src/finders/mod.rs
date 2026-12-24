@@ -251,8 +251,8 @@ fn listed(
     containing: Option<&[String]>,
     untracked: bool,
 ) -> Result<Vec<String>, String> {
-    let mut git = crate::files::git();
-    git.args(["grep", "-l", "-z", "-I"]);
+    let mut git = crate::files::git_grep(std::path::Path::new("."));
+    git.args(["-l", "-z", "-I"]);
     if untracked {
         git.arg("--untracked");
     }
