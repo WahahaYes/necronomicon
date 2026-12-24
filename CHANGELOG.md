@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A crashed rule is an error, not a pass.** A rule command that exits 1 with no hits and something on stderr, as an uncaught Python exception does, is now a check error (exit 2) showing that stderr. Before, it read as a clean result.
+
 ## 0.6.2 - 2026-12-20
 
 - **`behaviors/unlisted-test`** reports on the catalog, labelled with the test's path (`docs/BEHAVIORS.md: tests/test_x.py`), so a repo that leaves its test or fixture folder out of the run with a top-level `exclude` still sees unlisted tests.

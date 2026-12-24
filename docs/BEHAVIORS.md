@@ -252,11 +252,11 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `command-errors-are-check-errors`
 
-**Scenario:** Given a command that exits other than 0 or 1, prints a line that doesn't parse, or names a path that isn't a file, when necro runs, then it reports a check error with the end of the command's stderr, and other rules still report.
+**Scenario:** Given a command that exits other than 0 or 1, exits 1 with only stderr, prints a line that doesn't parse, or names a path that isn't a file, when necro runs, then it reports a check error with the end of the command's stderr, and other rules still report.
 
 **Spec:** [Commands](../spec/v0.md#commands)
 
-**Proved by:** `command/bad-line.case`, `command/exit-code.case`, `command/not-a-file.case`
+**Proved by:** `command/bad-line.case`, `command/crash.case`, `command/exit-code.case`, `command/not-a-file.case`
 
 ### `clean-command-run-is-silent`
 

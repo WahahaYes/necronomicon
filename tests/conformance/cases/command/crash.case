@@ -1,0 +1,28 @@
+# exit 1 with only stderr is a crash, not a clean result; exit 1 with nothing printed, or with hits, is normal
+args: --format terse
+exit: 2
+-- necro.yaml --
+version: 0
+rules:
+  crashed:
+    command: sh -c 'echo "FileNotFoundError gone.gd" >&2; exit 1'
+    message: Crashed
+    why: Because.
+    fix: Fix it.
+  noisy:
+    command: sh -c 'echo "src/a.ts"; echo "1 problem" >&2; exit 1'
+    message: Noisy
+    why: Because.
+    fix: Fix it.
+  quiet:
+    command: sh -c 'exit 1'
+    message: Quiet
+    why: Because.
+    fix: Fix it.
+-- src/a.ts --
+fine
+-- @stdout --
+src/a.ts: noisy Noisy
+-- @stderr --
+necro: check error: crashed: exited with status 1, printing errors and no hits
+  | FileNotFoundError gone.gd

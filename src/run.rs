@@ -131,7 +131,7 @@ pub fn run_observed(
         }
     };
     let list_path = list.as_ref().map(|l| l.path.as_path());
-    let outputs: Vec<Result<Vec<String>, Failure>> = std::thread::scope(|s| {
+    let outputs: Vec<Result<command::Output, Failure>> = std::thread::scope(|s| {
         let (done, finished) = mpsc::channel();
         let handles: Vec<_> = selected
             .iter()
@@ -162,7 +162,10 @@ pub fn run_observed(
     let mut raw: Vec<Raw> = Vec::new();
     let mut ran: BTreeSet<&str> = BTreeSet::new();
     for (rule, output) in selected.iter().copied().zip(outputs) {
-        match output.and_then(|lines| read_hits(root, &lines)) {
+        match output
+            .and_then(command::Output::hit_lines)
+            .and_then(|lines| read_hits(root, &lines))
+        {
             Ok(hits) => {
                 ran.insert(&rule.name);
                 // An excluded file is outside the rule, or the whole run, in every run.
