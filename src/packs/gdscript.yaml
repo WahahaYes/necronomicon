@@ -186,9 +186,10 @@ rules:
       project without its `.godot/` class cache is imported first. Classes
       a GDExtension defines exist only once its library is built, so build
       it before necro runs, in CI too, or every script using one is a hit.
-      Whether scripts that depend on each other in a circle load can turn on
-      which loads first: a full run may pass where a run given one of them
-      fails. The failure is real; break the circle. A
+      Scripts may refer to each other in a circle, but one that preloads a
+      resource holding a script still being loaded fails, or not, by which
+      loads first: a full run may pass where a run given one of them fails.
+      `load()` the resource when it's needed instead. A
       repo without Godot where necro runs disables this rule and
       gdscript/warnings.
     examples:
