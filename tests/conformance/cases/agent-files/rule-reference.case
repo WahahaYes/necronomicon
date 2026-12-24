@@ -14,7 +14,11 @@ rules:
 Words: `necro --explain banned-word`. Docs: `rust-style/doc-missing`.
 Gone: necro --explain old-rule, `rust-style/comment-border`, `rust-style/nope`.
 Not rules: `src/lib.rs`, `a/b`.
+necro checks it (`banned-word`), or (`gone-one` and `banned-word`). House words (necro: `gone-two`).
+Not pointers: `some-word`; necro's own (`my-skill`); necro reads it (see `my-file`). Later (`my-tool`).
 -- @stdout --
 AGENTS.md:2:23-30: old-rule
 AGENTS.md:2:34-58: rust-style/comment-border
 AGENTS.md:2:63-77: rust-style/nope
+AGENTS.md:4:39-46: gone-one
+AGENTS.md:4:90-97: gone-two

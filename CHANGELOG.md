@@ -7,6 +7,7 @@
 - **`terse` prints labels on line hits** (`src/t.py:1:14: python/types a type error ty reports (Object of type … (invalid-assignment))`), as it did for whole-file hits, so rules that pass on another tool's message say what's wrong. A label that only repeats the message or the matched text is left out.
 - **The baseline no longer stores line numbers**, which `--write-baseline` rewrote whenever code moved. Clearing hits now shows as deleted entries and nothing else, so a burndown's diff is its record. An older baseline still loads; the next `--write-baseline` drops its `line` keys. An older necro can't read the new file, so raise the pin everywhere before refreshing it.
 - **A commit's clippy run checks only the workspaces it touches.** A narrowed run (`necro <file>…`, as the hook runs it) builds the workspaces the given files belong to instead of every one in the repo, so a change to one crate no longer cold-builds the others, and a CI job given one workspace's files needs only its system libraries. A full run is unchanged.
+- **`agent-files/rule-reference` checks a repo's own rule names** in the pointers the docs recommend, ``necro checks it (`core-isolated`)`` and ``(necro: `core-isolated`)``. Before, only pack rules and names after `necro --explain` or `--rule` were checked.
 - **Every finder answers `--help`** (`necro grep --help`) with its usage line and exits 0.
 
 ## 0.6.2 - 2026-12-20

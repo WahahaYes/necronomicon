@@ -950,7 +950,7 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `agent-files-rule-reference-checks`
 
-**Scenario:** Given `AGENTS.md`, `CLAUDE.md` and `SKILL.md` files that reference rules via `necro --explain`, `necro --rule` or backticked `<pack>/<rule>`, when `necro agent-files rule-reference` runs, then each referenced rule must be one that `necro.yaml` turns on; disabled pack rules and unknown rules are reported.
+**Scenario:** Given `AGENTS.md`, `CLAUDE.md` and `SKILL.md` files that reference rules via `necro --explain`, `necro --rule`, backticked `<pack>/<rule>` or a pointer such as ``necro checks it (`<rule>`)``, when `necro agent-files rule-reference` runs, then each referenced rule must be one that `necro.yaml` turns on; disabled pack rules and unknown rules are reported.
 
 **Spec:** [Finders](../spec/v0.md#finders)
 
