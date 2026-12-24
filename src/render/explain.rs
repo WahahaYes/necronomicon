@@ -48,7 +48,11 @@ pub fn render(r: &Rule) -> String {
                 let _ = writeln!(out, "Exclude: {f}{}", mark("exclude"));
             }
             for p in &r.params {
-                let set = if p.overridden { " (override)" } else { "" };
+                let set = match (p.overridden, p.shared) {
+                    (true, _) => " (override)",
+                    (_, true) => " (shared)",
+                    _ => "",
+                };
                 let _ = writeln!(out, "Param {}: {}{set}", p.name, p.values.join(", "));
             }
         }

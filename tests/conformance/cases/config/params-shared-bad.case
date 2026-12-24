@@ -1,0 +1,11 @@
+# a list takes a shared list, whole or inside its own, and still must be the kind of value the parameter has
+-- necro.yaml --
+version: 0
+include: [necro:behaviors]
+params: { tests: ['checks/*.py'] }
+override:
+  behaviors/unlisted-test: { params: { tests: '{tests}' } }
+  behaviors/test-outside-tests: { params: { tests: ['{tests}', 'more/*.py'] } }
+  behaviors/proof-missing: { params: { catalog: ['{tests}'] } }
+-- @config-error --
+necro.yaml:7:49: override.behaviors/proof-missing.params.catalog

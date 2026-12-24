@@ -70,6 +70,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `config/params.case`
 
+### `config-parameters-shared`
+
+**Scenario:** Given `params` at the top of `necro.yaml`, when a local or included rule names one in its command, words, `files` or `exclude`, or an override passes one to a pack rule, then the value takes its place, unless the rule declares its own.
+
+**Spec:** [Parameters](../spec/v0.md#parameters)
+
+**Proved by:** `config/params-shared.case`, `config/params-shared-bad.case`, `packs/behaviors-shared-tests.case`, `explain/shared-params.case`
+
 ### `config-text-file-resolved`
 
 **Scenario:** Given a text field that points at a file, when necro runs, then the file's content is printed as is; when the file does not exist, necro reports a config error.

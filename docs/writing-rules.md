@@ -48,6 +48,16 @@ doc-length:
 
 Only declared names are replaced, so a regex's own braces (`-{6,}`) stay. A value is one word of the command however it reads, and a list given as a whole word (`-- {paths}`) becomes one word per item.
 
+A value several rules need goes in `params:` at the top of `necro.yaml`, where any rule there or in an include can name it, in `files` and `exclude` too, and `override:` can pass it to a pack rule. When a folder moves, one line changes:
+
+```yaml
+params:
+  not-game: [':!test/*', ':!dev/*']
+rules:
+  no-print:
+    command: necro grep '\bprint\(' -- '*.gd' {not-game}
+```
+
 ## Fixes
 
 A rule that knows its fix can apply it. For a pattern, give `necro grep` the replacement; for anything else, name the fixing command in `autofix`, with `{files}` where the files go:
