@@ -1,0 +1,50 @@
+# a clippy.toml counts for every workspace below its folder, and for none beside it
+args: --format terse tools/clippy.toml
+exit: 1
+-- necro.yaml --
+version: 0
+rules:
+  no-unwrap:
+    command: necro clippy unwrap_used
+    message: Unwrap
+    why: Because.
+    fix: Don't.
+-- app/Cargo.toml --
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+-- app/src/lib.rs --
+this doesn't compile
+-- tools/clippy.toml --
+msrv = "1.85"
+-- tools/a/Cargo.toml --
+[package]
+name = "a"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+-- tools/a/src/lib.rs --
+pub fn f(s: &str) -> u8 {
+    s.parse().unwrap()
+}
+-- tools/b/Cargo.toml --
+[package]
+name = "b"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+-- tools/b/src/lib.rs --
+pub fn f(s: &str) -> u8 {
+    s.parse().unwrap()
+}
+-- @stdout --
+tools/a/src/lib.rs:2:5: no-unwrap Unwrap (used `unwrap()` on a `Result` value)
+tools/b/src/lib.rs:2:5: no-unwrap Unwrap (used `unwrap()` on a `Result` value)

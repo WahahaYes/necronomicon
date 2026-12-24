@@ -139,7 +139,8 @@ usage: necro [-C <dir>] [--format full|terse] [--rule <name>] [--fix] [<file>…
        necro init
        necro grep [--skip-comments <marker>]… [--glob <glob>]… [--files-from <file>]
                   <regex> [-- <pathspec>…]
-       necro clippy [--tests] [--match <regex>] [--skip <regex>] <lint>…
+       necro clippy [--files-from <file>] [--tests] [--match <regex>]
+                    [--skip <regex>] <lint>…
        necro cargo-manifest
        necro --version
 

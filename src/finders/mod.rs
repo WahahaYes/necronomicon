@@ -78,7 +78,7 @@ pub const FINDER_REGISTRY: &[FinderCapability] = &[
         name: "clippy",
         usage: clippy::USAGE,
         run: clippy::run,
-        narrowable: false,
+        narrowable: true,
         fix: Fix::No,
     },
     FinderCapability {

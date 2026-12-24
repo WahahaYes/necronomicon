@@ -390,6 +390,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `clippy/enclosing.case`, `clippy/no-workspace.case`, `clippy/workspaces.case`
 
+### `clippy-narrows-to-touched-workspaces`
+
+**Scenario:** Given a narrowed run, when a clippy rule runs, then only the workspaces the given files belong to are built and checked, each whole, and a lint or toolchain setting counts for every workspace below it.
+
+**Spec:** [`necro clippy`](../spec/v0.md#necro-clippy)
+
+**Proved by:** `clippy/narrow.case`, `clippy/narrow-settings.case`
+
 ### `clippy-reports-primary-spans`
 
 **Scenario:** Given a lint hit, when necro clippy runs, then each hit is the diagnostic's primary span with clippy's message, and two hits on one line are one at the leftmost column.
