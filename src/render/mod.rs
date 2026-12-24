@@ -7,7 +7,7 @@ pub mod explain;
 pub mod full;
 
 use crate::config::ConfigError;
-use crate::run::{Problem, Report};
+use crate::run::{Diagnostic, Problem, Report};
 
 /// Config errors to stderr, one per line.
 pub fn config_errors(errors: &[ConfigError]) {
@@ -102,19 +102,26 @@ pub fn text(text: &str) {
     let _ = write!(std::io::stdout(), "{text}");
 }
 
+/// Whether a hit's label only repeats its message or the text it points at.
+/// A whole-file hit's never does: it's what tells two in one file apart.
+fn adds_nothing(d: &Diagnostic) -> bool {
+    if d.line == 0 {
+        return d.label.is_empty();
+    }
+    let source = d.source.as_deref().unwrap_or_default();
+    let at_hit: String = source.chars().skip(d.col.saturating_sub(1)).collect();
+    d.message.contains(&d.label) || at_hit.starts_with(&d.label)
+}
+
 /// One report in the `terse` format to stdout.
 pub fn terse(report: &Report) {
     let mut out = std::io::stdout().lock();
     for d in &report.diagnostics {
-        let (at, label) = if d.line == 0 {
-            let label = if d.label.is_empty() {
-                String::new()
-            } else {
-                format!(" ({})", d.label)
-            };
-            (d.file.clone(), label)
+        let at = full::location(d);
+        let label = if adds_nothing(d) {
+            String::new()
         } else {
-            (format!("{}:{}:{}", d.file, d.line, d.col), String::new())
+            format!(" ({})", d.label)
         };
         let _ = writeln!(out, "{at}: {} {}{label}", d.rule, d.message);
     }

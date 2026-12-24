@@ -29,5 +29,5 @@ fn main() {
     std::env::var("OUT_DIR").unwrap();
 }
 -- @stdout --
-inner.rs:2:5: no-unwrap unwrap() outside tests
-lib.rs:3:5: no-unwrap unwrap() outside tests
+inner.rs:2:5: no-unwrap unwrap() outside tests (used `unwrap()` on a `Result` value)
+lib.rs:3:5: no-unwrap unwrap() outside tests (used `unwrap()` on a `Result` value)

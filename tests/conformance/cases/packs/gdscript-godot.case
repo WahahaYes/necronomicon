@@ -66,5 +66,5 @@ SCRIPT ERROR: Parse Error: Cannot assign a value of type "String" as "int".
 WARNING: The local variable "unused" is declared but never used in the block. If this is intended, prefix it with an underscore: "_unused".
      at: GDScript::reload (res://src/warns.gd:5)
 -- @stdout --
-src/bad.gd:5:1: gdscript/compile a script Godot can't load
-src/warns.gd:5:1: gdscript/warnings a GDScript warning Godot reports
+src/bad.gd:5:1: gdscript/compile a script Godot can't load (Cannot assign a value of type "String" as "int".)
+src/warns.gd:5:1: gdscript/warnings a GDScript warning Godot reports (The local variable "unused" is declared but never used in the block. If this is intended, prefix it with an underscore: "_unused".)

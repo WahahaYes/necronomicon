@@ -18,4 +18,4 @@ fn main() {}
 -- src/b.rs --
 fn main() {}
 -- @stdout --
-src/b.rs:1:1: source-header source file without the project header
+src/b.rs:1:1: source-header source file without the project header (no header)

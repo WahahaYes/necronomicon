@@ -24,7 +24,7 @@ metadata:
 -- @stdout --
 necro: fixed 1 hit in 1 file (agent-files/stale-skill ×1); review and re-stage them. Why: necro --explain agent-files/stale-skill
 necro: 1 hit can't be fixed automatically:
-.agents/skills/gone/SKILL.md:5:1: agent-files/stale-skill a necro skill from another necro version
+.agents/skills/gone/SKILL.md:5:1: agent-files/stale-skill a necro skill from another necro version (from necro 0.0.1; this is necro <version>)
 -- @file .agents/skills/necro/SKILL.md --
 ---
 name: necro

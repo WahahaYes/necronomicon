@@ -47,8 +47,8 @@ def pick(n: int) -> str:
 def test_pick() -> None:
     assert True
 -- @stdout --
-src/a.py:16:5: python-style/complexity a function with too many branches to follow
-src/a.py:1:1: python-style/doc-missing a public module, class or function with no docstring
-src/a.py:4:7: python-style/doc-missing a public module, class or function with no docstring
-src/a.py:5:9: python-style/doc-missing a public module, class or function with no docstring
-src/a.py:6:16: python-style/pathlib an os.path or os call that pathlib covers
+src/a.py:16:5: python-style/complexity a function with too many branches to follow (`pick` is too complex (11 > 10) (C901))
+src/a.py:1:1: python-style/doc-missing a public module, class or function with no docstring (Missing docstring in public module (D100))
+src/a.py:4:7: python-style/doc-missing a public module, class or function with no docstring (Missing docstring in public class (D101))
+src/a.py:5:9: python-style/doc-missing a public module, class or function with no docstring (Missing docstring in public method (D102))
+src/a.py:6:16: python-style/pathlib an os.path or os call that pathlib covers (`os.path.join()` should be replaced by `Path` with `/` operator (PTH118))

@@ -18,4 +18,4 @@ func _process(delta: float) -> void:
 	move_and_slide()
 -- @stdout --
 src/a.gd:4:6: godot-arch/resource-behavior node behavior in a Resource script
-src/a.gd:5:2: godot-arch/resource-behavior node behavior in a Resource script
+src/a.gd:5:2: godot-arch/resource-behavior node behavior in a Resource script (add_child())

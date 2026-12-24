@@ -1296,6 +1296,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `full/progressive.case`
 
+### `messages-terse-label`
+
+**Scenario:** Given a hit with a label, when necro prints in terse, then the label follows the message in parentheses, unless it only repeats the message or the matched text.
+
+**Spec:** [Messages](../spec/v0.md#messages)
+
+**Proved by:** `command/output-forms.case`, `packs/python.case`, `allows/unused.case`, `narrow/finder.case`
+
 ### `messages-underline-and-label`
 
 **Scenario:** Given a hit with `col-endcol`, when necro prints in full, then the underline spans the columns; a label that isn't the underlined text sits beside the caret on the first hit and after the location on repeats; with only `col` a single caret is shown.

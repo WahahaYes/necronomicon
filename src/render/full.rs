@@ -42,7 +42,7 @@ pub fn wrap(prefix: &str, text: &str) -> String {
     out
 }
 
-fn location(d: &Diagnostic) -> String {
+pub(super) fn location(d: &Diagnostic) -> String {
     if d.line == 0 {
         d.file.clone()
     } else {
