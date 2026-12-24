@@ -18,6 +18,5 @@ entries:
   - rule: "unlisted"
     path: "docs/list.md"
     fingerprint: "tests/a.py"
-    line: 0
 -- @stdout --
 docs/list.md: unlisted Unlisted (tests/b.py)

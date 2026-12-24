@@ -1,7 +1,7 @@
 //! A snapshot of known hits (the baseline ratchet): flat YAML with a
-//! top-level version plus an `entries:` list of rule/path/fingerprint/line.
-//! Matching is a multiset per (rule, path, fingerprint) bucket; the stored
-//! line is only a hint for humans and never part of the key.
+//! top-level version plus an `entries:` list of rule/path/fingerprint.
+//! Matching is a multiset per (rule, path, fingerprint) bucket. No line
+//! numbers are stored, so moving code never changes the file.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -12,13 +12,12 @@ use crate::yaml::{self, Value};
 /// The snapshot layout this necro reads and writes.
 pub const VERSION: i64 = 1;
 
-/// One known hit. `line` is a hint for humans; matching ignores it.
+/// One known hit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub rule: String,
     pub path: String,
     pub fingerprint: String,
-    pub line: usize,
 }
 
 /// A snapshot with entries sorted by (rule, path, fingerprint).
@@ -167,7 +166,6 @@ impl Baseline {
                 rule: d.rule.clone(),
                 path: d.file.clone(),
                 fingerprint: fingerprint_for(d),
-                line: d.line,
             })
             .collect();
         sort_entries(&mut entries);
@@ -180,12 +178,7 @@ impl Baseline {
     pub fn render(&self) -> String {
         let mut sorted: Vec<&Entry> = self.entries.iter().collect();
         sorted.sort_by(|a, b| {
-            (&a.rule, &a.path, &a.fingerprint, a.line).cmp(&(
-                &b.rule,
-                &b.path,
-                &b.fingerprint,
-                b.line,
-            ))
+            (&a.rule, &a.path, &a.fingerprint).cmp(&(&b.rule, &b.path, &b.fingerprint))
         });
         let mut out = format!("version: {VERSION}\n");
         if sorted.is_empty() {
@@ -195,11 +188,10 @@ impl Baseline {
         out.push_str("entries:\n");
         for e in sorted {
             out.push_str(&format!(
-                "  - rule: {}\n    path: {}\n    fingerprint: {}\n    line: {}\n",
+                "  - rule: {}\n    path: {}\n    fingerprint: {}\n",
                 yaml_string(&e.rule),
                 yaml_string(&e.path),
-                yaml_string(&e.fingerprint),
-                e.line
+                yaml_string(&e.fingerprint)
             ));
         }
         out
@@ -287,7 +279,7 @@ impl Baseline {
 
 fn sort_entries(entries: &mut [Entry]) {
     entries.sort_by(|a, b| {
-        (&a.rule, &a.path, &a.fingerprint, a.line).cmp(&(&b.rule, &b.path, &b.fingerprint, b.line))
+        (&a.rule, &a.path, &a.fingerprint).cmp(&(&b.rule, &b.path, &b.fingerprint))
     });
 }
 
@@ -302,13 +294,13 @@ fn read_entry(file: &str, i: usize, node: &yaml::Node) -> Result<Entry, LoadErro
     let mut rule: Option<&yaml::Node> = None;
     let mut path: Option<&yaml::Node> = None;
     let mut fingerprint: Option<&yaml::Node> = None;
-    let mut line: Option<&yaml::Node> = None;
     for (key, value) in items {
         match key.name.as_str() {
             "rule" => rule = Some(value),
             "path" => path = Some(value),
             "fingerprint" => fingerprint = Some(value),
-            "line" => line = Some(value),
+            // Written by necro 0.6 and older.
+            "line" => {}
             other => {
                 return Err(LoadError::Shape(format!("{at}: unknown key `{other}`")));
             }
@@ -326,22 +318,10 @@ fn read_entry(file: &str, i: usize, node: &yaml::Node) -> Result<Entry, LoadErro
     let rule = field("rule", rule)?;
     let path = field("path", path)?;
     let fingerprint = field("fingerprint", fingerprint)?;
-    let line = line.ok_or_else(|| LoadError::Shape(format!("{at}: missing key `line`")))?;
-    let line = match line.as_number() {
-        // necro-allow rust/lossy-cast: whole and non-negative per the guard; `as` saturates
-        Some(n) if n.fract() == 0.0 && n >= 0.0 => n as usize,
-        _ => {
-            return Err(LoadError::Shape(format!(
-                "{at}.line: expected a whole line number, got {}",
-                line.kind()
-            )));
-        }
-    };
     Ok(Entry {
         rule,
         path,
         fingerprint,
-        line,
     })
 }
 
@@ -481,7 +461,7 @@ mod tests {
     }
 
     #[test]
-    fn line_hint_excluded_from_key() {
+    fn moved_line_still_matches() {
         let baseline = Baseline::from_diagnostics(&[hit("foo", "a.rs", 10, Some("let x = 1;"))]);
         let (kept, stale) =
             baseline.match_hits(vec![hit("foo", "a.rs", 99, Some("  let x = 1;  "))]);
@@ -506,7 +486,6 @@ mod tests {
                 rule: "necro/unused-allow".into(),
                 path: "a.rs".into(),
                 fingerprint: "const ok = 1; //".into(),
-                line: 1,
             }],
         };
         let (kept, stale) = legacy.match_hits(vec![hit(
@@ -526,7 +505,6 @@ mod tests {
             rule: rule.into(),
             path: path.into(),
             fingerprint: fp.into(),
-            line: 1,
         };
         let baseline = Baseline {
             entries: vec![entry("foo", "a.rs", "old"), entry("bar", "b.rs", "keep me")],

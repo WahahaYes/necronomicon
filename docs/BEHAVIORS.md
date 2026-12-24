@@ -1090,13 +1090,13 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `baseline/edited-line.case`, `baseline/over-count.case`, `baseline/whole-file-label.case`
 
-### `baseline-line-is-hint`
+### `baseline-survives-moved-code`
 
-**Scenario:** Given a baseline entry with a stored line, when the matching line moves to a different line number, then it is still silenced because the line is only a hint.
+**Scenario:** Given a baselined hit, when its line moves, then it is still silenced, and a refreshed baseline holds no line number, whether or not the old one did.
 
 **Spec:** [Baseline](../spec/v0.md#baseline)
 
-**Proved by:** `baseline/line-shift.case`
+**Proved by:** `baseline/line-shift.case`, `baseline/scoped-regen-merges.case`
 
 ### `baseline-new-hits-fail`
 

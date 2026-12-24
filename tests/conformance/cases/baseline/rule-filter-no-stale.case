@@ -8,8 +8,6 @@ entries:
   - rule: "banned-word"
     path: "src/a.ts"
     fingerprint: "const a = \"donkey\";"
-    line: 1
   - rule: "no-meh"
     path: "src/b.ts"
     fingerprint: "meh"
-    line: 3

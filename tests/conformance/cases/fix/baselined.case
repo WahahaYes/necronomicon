@@ -16,4 +16,3 @@ entries:
   - rule: "trailing-space"
     path: "src/a.gd"
     fingerprint: "var a = 1"
-    line: 1

@@ -10,11 +10,9 @@ entries:
   - rule: "banned-word"
     path: "src/a.ts"
     fingerprint: "const a = \"donkey\";"
-    line: 1
   - rule: "banned-word"
     path: "src/a.ts"
     fingerprint: "const b = \"donkey\";"
-    line: 2
 -- @stdout --
 src/a.ts:2:12: banned-word Banned word
 -- @stderr --

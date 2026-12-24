@@ -5,6 +5,7 @@
 - **A crashed rule is an error, not a pass.** A rule command that exits 1 with no hits and something on stderr, as an uncaught Python exception does, is now a check error (exit 2) showing that stderr. Before, it read as a clean result.
 - **`full`** names a file's only hit past 4 repeats by its location (`also at src/c.ts:1:1`) instead of `1 more in src/c.ts`, which read as one beyond a hit already shown.
 - **`terse` prints labels on line hits** (`src/t.py:1:14: python/types a type error ty reports (Object of type … (invalid-assignment))`), as it did for whole-file hits, so rules that pass on another tool's message say what's wrong. A label that only repeats the message or the matched text is left out.
+- **The baseline no longer stores line numbers**, which `--write-baseline` rewrote whenever code moved. Clearing hits now shows as deleted entries and nothing else, so a burndown's diff is its record. An older baseline still loads; the next `--write-baseline` drops its `line` keys. An older necro can't read the new file, so raise the pin everywhere before refreshing it.
 - **Every finder answers `--help`** (`necro grep --help`) with its usage line and exits 0.
 
 ## 0.6.2 - 2026-12-20
