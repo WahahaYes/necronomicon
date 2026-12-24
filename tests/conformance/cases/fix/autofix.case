@@ -1,4 +1,4 @@
-# a command that isn't a fixing finder names its fix in autofix; {files} becomes the files with hits
+# a command that isn't a fixing finder names its fix in autofix; {files} becomes the files with hits, and a file the fix creates or changes on the side counts as fixed
 args: --fix --format terse
 exit: 1
 -- necro.yaml --
@@ -15,11 +15,17 @@ import sys
 for path in sys.argv[1:]:
     text = open(path).read()
     open(path, "w").write(text.replace("TODO", "DONE"))
+open("src/index.md", "w").write("a, b\n")
+open("src/created.md", "w").write("new\n")
 -- src/a.gd --
 # TODO one
 -- src/b.gd --
 # TODO two
 -- src/c.gd --
 # fine
+-- src/index.md --
+stale index
+-- src/untouched.md --
+left alone
 -- @stdout --
-necro: fixed 2 hits in 2 files (no-todo ×2); review and re-stage them. Why: necro --explain no-todo
+necro: fixed 2 hits in 4 files (no-todo ×2); review and re-stage them. Why: necro --explain no-todo

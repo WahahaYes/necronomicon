@@ -1248,7 +1248,7 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `fix-autofix-fills-files`
 
-**Scenario:** Given a rule whose command is not a fixing finder and whose `autofix` uses `{files}`, when necro --fix runs, then `{files}` becomes the files with hits to fix.
+**Scenario:** Given a rule whose command is not a fixing finder and whose `autofix` uses `{files}`, when necro --fix runs, then `{files}` becomes the files with hits to fix, and the summary also counts files the fix creates or changes without a hit.
 
 **Spec:** [Fixes](../spec/v0.md#fixes)
 

@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::allows::{self, Allow};
 use crate::baseline::Baseline;
@@ -443,6 +443,13 @@ pub struct Fixed {
 /// Run, fix what the reported hits' rules can, one rule at a time, then run again.
 pub fn fix(config: &Config, root: &Path, only: Option<&str>, given: Option<&[String]>) -> Fixed {
     let before = run(config, root, only, given);
+    if fixable(config, &before.diagnostics) == 0 {
+        return Fixed {
+            report: before,
+            fixed: Vec::new(),
+            changed: 0,
+        };
+    }
     let mut problems: Vec<Problem> = Vec::new();
     let mut changed: BTreeSet<String> = BTreeSet::new();
     // What a fix changed: files git sees as modified or new, and the hit
@@ -504,8 +511,8 @@ pub fn fix(config: &Config, root: &Path, only: Option<&str>, given: Option<&[Str
         }
     }
     let after = worktree_changes(root, &hit_files);
-    for (file, content) in &after {
-        if before_files.get(file) != Some(content) {
+    for (file, state) in &after {
+        if before_files.get(file) != Some(state) {
             changed.insert(file.clone());
         }
     }
@@ -543,9 +550,20 @@ pub fn fixable(config: &Config, diagnostics: &[Diagnostic]) -> usize {
         .count()
 }
 
-/// The working tree's modified and untracked files, plus `extra`, each with
-/// its content (a symlink's target; `None` when it doesn't exist).
-fn worktree_changes(root: &Path, extra: &[String]) -> HashMap<String, Option<Vec<u8>>> {
+/// What tells one version of a file from another.
+#[derive(PartialEq)]
+enum FileState {
+    Missing,
+    /// The file's content, or a symlink's target.
+    Content(Vec<u8>),
+    /// Size and modification time.
+    Stat(u64, Option<SystemTime>),
+}
+
+/// The state of the working tree's modified and untracked files and of the
+/// hit files. Only hit files are read: an untracked build folder can hold
+/// more than memory does.
+fn worktree_changes(root: &Path, hit_files: &[String]) -> HashMap<String, FileState> {
     let listed = crate::files::git()
         .current_dir(root)
         .args(["ls-files", "-z", "-m", "-o", "--exclude-standard"])
@@ -555,15 +573,24 @@ fn worktree_changes(root: &Path, extra: &[String]) -> HashMap<String, Option<Vec
     listed
         .split('\0')
         .filter(|p| !p.is_empty())
-        .map(String::from)
-        .chain(extra.iter().cloned())
         .map(|p| {
-            let at = root.join(&p);
+            let state = match std::fs::symlink_metadata(root.join(p)) {
+                Ok(meta) => FileState::Stat(meta.len(), meta.modified().ok()),
+                Err(_) => FileState::Missing,
+            };
+            (p.to_string(), state)
+        })
+        // Last, so a hit file git also lists keeps its content.
+        .chain(hit_files.iter().map(|p| {
+            let at = root.join(p);
             let content = match std::fs::read_link(&at) {
                 Ok(target) => Some(target.to_string_lossy().into_owned().into_bytes()),
                 Err(_) => std::fs::read(&at).ok(),
             };
-            (p, content)
-        })
+            (
+                p.clone(),
+                content.map_or(FileState::Missing, FileState::Content),
+            )
+        }))
         .collect()
 }
