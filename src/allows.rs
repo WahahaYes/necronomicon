@@ -31,9 +31,8 @@ pub struct Found {
 /// Every allow under `root`, in tracked files and untracked ones git
 /// doesn't ignore: the files the file finders read.
 pub fn find(root: &Path) -> Result<Vec<Allow>, String> {
-    let out = crate::files::git()
-        .args(["grep", "--untracked", "-l", "-z", "-I", "-F", "-e", ALLOW])
-        .current_dir(root)
+    let out = crate::files::git_grep(root)
+        .args(["--untracked", "-l", "-z", "-I", "-F", "-e", ALLOW])
         .output()
         .map_err(|e| format!("can't run git grep: {e}"))?;
     if !matches!(out.status.code(), Some(0 | 1)) {
