@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.3 - 2026-12-23
+
 - **Shared `params:` at the top of `necro.yaml`.** A value several rules use, such as the folders that aren't shipped code, gets one home: any rule in `necro.yaml` or an include names it as `{name}`, and `override:` passes it to a pack rule (`tests: '{tests}'` on both `necro:behaviors` rules that ask). `--explain` marks it `(shared)`. `files:` and `exclude:` take parameters now, a rule's own included.
 - **A crashed rule is an error, not a pass.** A rule command that exits 1 with no hits and something on stderr, as an uncaught Python exception does, is now a check error (exit 2) showing that stderr. Before, it read as a clean result.
 - **`full`** names a file's only hit past 4 repeats by its location (`also at src/c.ts:1:1`) instead of `1 more in src/c.ts`, which read as one beyond a hit already shown.
