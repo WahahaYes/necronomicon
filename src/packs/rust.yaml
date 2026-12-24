@@ -15,7 +15,8 @@ rules:
       counts too: recover with `unwrap_or_else(PoisonError::into_inner)`. A
       build script's `main` can return a `Result`. Where failure truly can't
       happen and nothing above fits, keep it with an allow comment that says
-      why.
+      why. Clippy doesn't report an unwrap that a `macro_rules!` macro of
+      the crate expands to, at its definition or its uses: check those by eye.
     examples:
       bad: 'let config = fs::read_to_string(path).unwrap();'
       good: 'let config = fs::read_to_string(path).map_err(|e| Error::Read(path.into(), e))?;'

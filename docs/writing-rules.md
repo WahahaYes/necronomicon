@@ -85,6 +85,14 @@ typecheck:
 
 A rule that runs runs in full, so a hit it causes elsewhere still shows, except in excluded files: `exclude` puts files outside the rule in every run, and its hits there are dropped. A rule without a filter always runs. `necro` with no files, and `--write-baseline`, cover everything.
 
+A run with no files also warns when a rule's `files:`, or a glob or pathspec of its `necro grep`, matches no file: usually a folder moved and the rule now checks nothing. For a rule that bans a file, leave `files:` off, or a clean repo gets the warning.
+
+A CI job can take a share of the checks by passing its files: `git ls-files '*.gd' | xargs necro` where Godot is installed, and the rest in a job without it.
+
+## Baseline
+
+`necro --write-baseline` records today's hits in `necro.baseline.yaml`, so a new rule fails only on new ones. An entry is the rule, the path and the text of the flagged line, not its number: moving code keeps it, but editing that line, even renaming a variable on it, makes the hit new again. Fix it then, or refresh the baseline. Work through a baseline by fixing hits and refreshing: the diff should only delete entries. necro writes the file, so keep formatters off it (`.prettierignore`).
+
 ## Layout
 
 `necro.yaml` at the root holds `version: 0` and the rules; `include: [necro/*.yaml]` splits them across files, and scripts live beside them in `necro/`. A top-level `exclude:`, in the same form as a rule's, leaves files out of every rule and every run: vendored code, fixtures, or files that quote rules and allows as data, whose example allows necro then doesn't read. Run it from pre-commit with the hook in the [README](../README.md#install), or, to track a necronomicon clone instead of a release (see `.pre-commit-config.yaml` here):
