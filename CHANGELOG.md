@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.4 - 2026-12-24
+
 - **`necro --fix` no longer reads every untracked file into memory.** It held the whole content of each modified or untracked file to count what a fix changed, so a large build folder git doesn't ignore could take all of a machine's memory. It now reads only the files with hits, and when no hit has a fix it stops after the first check.
 - **`git grep` runs on 4 threads**, not one per core, wherever necro searches with it: each thread loads a whole file, so large untracked files took memory for every core. git's `grep.threads` setting overrides it.
 
