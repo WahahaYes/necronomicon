@@ -1,0 +1,23 @@
+# --explain shows the shared parameters a rule uses, marked, and its filters with the values in place
+args: --explain banned-word
+-- necro.yaml --
+version: 0
+params: { animal: mule, off: [gen, old], unused: x }
+rules:
+  banned-word:
+    command: necro grep '{animal}' -- '*.ts'
+    message: Banned word {animal}
+    exclude: '^{off}/'
+    why: Because.
+    fix: Say horse.
+-- @stdout --
+banned-word: Banned word mule
+
+Why: Because.
+
+Fix: Say horse.
+
+Command: necro grep '{animal}' -- '*.ts'
+Exclude: ^(?:gen|old)/
+Param animal: mule (shared)
+Param off: gen, old (shared)

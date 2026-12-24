@@ -7,7 +7,7 @@ use std::path::Path;
 
 use super::cargo::{relative, workspaces};
 
-const USAGE: &str = "necro cargo-manifest [--edition <year>]";
+pub(super) const USAGE: &str = "necro cargo-manifest [--edition <year>]";
 
 /// The edition a member must be on unless `--edition` says otherwise. It
 /// moves with necro releases, not with the installed toolchain, so every

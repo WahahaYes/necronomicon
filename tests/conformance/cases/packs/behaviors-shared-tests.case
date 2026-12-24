@@ -1,0 +1,24 @@
+# one shared list says which files are tests for both rules that ask
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+include: [necro:behaviors]
+params: { tests: ['checks/*.py'] }
+override:
+  behaviors/unlisted-test: { params: { tests: '{tests}' } }
+  behaviors/test-outside-tests: { params: { tests: ['{tests}', 'more/*.py'] } }
+-- docs/BEHAVIORS.md --
+# Behaviors
+-- checks/a.py --
+def test_a():
+    pass
+-- more/b.py --
+def test_b():
+    pass
+-- src/c.py --
+def test_c():
+    pass
+-- @stdout --
+src/c.py:1:1: behaviors/test-outside-tests a test defined outside the test files
+docs/BEHAVIORS.md: behaviors/unlisted-test a test file no behavior lists (checks/a.py)

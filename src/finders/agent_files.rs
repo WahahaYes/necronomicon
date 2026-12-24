@@ -14,7 +14,7 @@ use crate::yaml::{self, Value};
 use super::grep::read_list;
 use crate::args::{self, Spec};
 
-const USAGE: &str = "necro agent-files [--write [--only-at <file>]] \
+pub(super) const USAGE: &str = "necro agent-files [--write [--only-at <file>]] \
      (claude-md|claude-md-alone|skill-link|skill-misplaced|skill-frontmatter|\
      other-instructions|rule-reference|stale-skill)";
 
@@ -535,18 +535,55 @@ fn rule_reference(index: &BTreeMap<String, Entry>) -> Result<Vec<Hit>, String> {
                 if known.contains(name) || (!explicit && !pack_rule) {
                     continue;
                 }
-                let col = line[..m.start()].chars().count() + 1;
-                hits.push(Hit {
-                    path: path.to_string(),
-                    line: n + 1,
-                    col,
-                    endcol: Some(col + name.chars().count() - 1),
-                    label: name.to_string(),
-                });
+                hits.push(named(path, n + 1, line, m.start(), name));
+            }
+            for (start, name) in pointers(line) {
+                if !known.contains(name) {
+                    hits.push(named(path, n + 1, line, start, name));
+                }
             }
         }
     }
     Ok(hits)
+}
+
+/// A hit on `name`, at byte `start` of a line.
+fn named(path: &str, n: usize, line: &str, start: usize, name: &str) -> Hit {
+    let col = line[..start].chars().count() + 1;
+    Hit {
+        path: path.to_string(),
+        line: n,
+        col,
+        endcol: Some(col + name.chars().count() - 1),
+        label: name.to_string(),
+    }
+}
+
+/// The unprefixed rule names a line points at, each with its byte offset:
+/// the backticked names in `(necro: …)`, or in a bracket of nothing else
+/// later in a sentence that says necro (`necro checks it (…)`).
+fn pointers(line: &str) -> Vec<(usize, &str)> {
+    const NAME: &str = "`[a-z0-9]+(?:-[a-z0-9]+)*`";
+    let (Ok(bracket), Ok(only), Ok(says), Ok(name)) = (
+        Regex::new(r"\(([^()]*)\)"),
+        Regex::new(&format!(r"^{NAME}(?:(?:, and |, | and | or ){NAME})*$")),
+        Regex::new(r"\bnecro(?:[ ,]|$)[^.;]*$"),
+        Regex::new(NAME),
+    ) else {
+        return vec![];
+    };
+    let mut found = Vec::new();
+    for inner in bracket.captures_iter(line).filter_map(|c| c.get(1)) {
+        let text = inner.as_str();
+        let before = &line[..inner.start() - 1];
+        if text.starts_with("necro:") || (only.is_match(text) && says.is_match(before)) {
+            found.extend(name.find_iter(text).map(|m| {
+                let quoted = m.as_str();
+                (inner.start() + m.start() + 1, &quoted[1..quoted.len() - 1])
+            }));
+        }
+    }
+    found
 }
 
 /// The version an installed necro skill was written by, from `metadata: necro-version:`.

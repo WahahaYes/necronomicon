@@ -67,8 +67,29 @@ pub enum Failure {
     Check(String, Vec<String>),
 }
 
-/// Run a command, split into words, in `root` and return its stdout lines.
-pub fn run(words: Vec<String>, root: &Path) -> Result<Vec<String>, Failure> {
+/// What a command that ended normally (exit 0 or 1) printed.
+pub struct Output {
+    code: i32,
+    lines: Vec<String>,
+    /// The end of its stderr.
+    stderr: Vec<String>,
+}
+
+impl Output {
+    /// The lines a rule's command printed as hits. Exit 1 with only stderr is
+    /// a crash, such as an uncaught Python exception, not a clean result.
+    pub fn hit_lines(self) -> Result<Vec<String>, Failure> {
+        let silent = |lines: &[String]| lines.iter().all(|l| l.trim().is_empty());
+        if self.code == 1 && silent(&self.lines) && !silent(&self.stderr) {
+            let message = "exited with status 1, printing errors and no hits";
+            return Err(Failure::Check(message.into(), self.stderr));
+        }
+        Ok(self.lines)
+    }
+}
+
+/// Run a command, split into words, in `root`.
+pub fn run(words: Vec<String>, root: &Path) -> Result<Output, Failure> {
     let Some((program, args)) = words.split_first() else {
         return Err(Failure::Check("the command is empty".into(), vec![]));
     };
@@ -134,15 +155,20 @@ pub fn run(words: Vec<String>, root: &Path) -> Result<Vec<String>, Failure> {
             ));
         }
     };
-    match status.code() {
-        Some(0 | 1) => {}
+    let code = match status.code() {
+        Some(code @ (0 | 1)) => code,
         Some(n) => return Err(Failure::Check(format!("exited with status {n}"), tail)),
         None => return Err(Failure::Check("was killed by a signal".into(), tail)),
-    }
-    Ok(String::from_utf8_lossy(&stdout)
+    };
+    let lines = String::from_utf8_lossy(&stdout)
         .lines()
         .map(|l| l.trim_end_matches('\r').to_string())
-        .collect())
+        .collect();
+    Ok(Output {
+        code,
+        lines,
+        stderr: tail,
+    })
 }
 
 fn path_with_necro() -> Option<std::ffi::OsString> {

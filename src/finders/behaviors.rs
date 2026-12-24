@@ -11,7 +11,7 @@ use super::{known, regex_error, text_lines};
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro behaviors [--catalog <file>] [--under <dir>] [--pattern <regex>] \
+pub(super) const USAGE: &str = "necro behaviors [--catalog <file>] [--under <dir>] [--pattern <regex>] \
      (proof-missing|unlisted-test|test-outside-tests) [-- <glob>…]";
 
 /// The checks `behaviors` knows.

@@ -12,4 +12,4 @@ extends Node
 
 const EnemyScript: GDScript = preload("res://enemy.gd")
 -- @stdout --
-spawner.gd:3:40: gdscript/class-by-name a named script used by path
+spawner.gd:3:40: gdscript/class-by-name a named script used by path (Enemy)

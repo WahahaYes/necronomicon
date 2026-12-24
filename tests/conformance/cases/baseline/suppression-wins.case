@@ -9,4 +9,3 @@ entries:
   - rule: "banned-word"
     path: "src/a.ts"
     fingerprint: "const a = \"donkey\";"
-    line: 1

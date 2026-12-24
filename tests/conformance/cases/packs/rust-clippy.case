@@ -19,4 +19,4 @@ pub fn f(x: u32) -> u32 {
     return x;
 }
 -- @stdout --
-src/lib.rs:2:9: rust/clippy a compiler or clippy warning
+src/lib.rs:2:9: rust/clippy a compiler or clippy warning (unused variable: `unused` (unused_variables))

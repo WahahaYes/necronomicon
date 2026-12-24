@@ -1,7 +1,7 @@
 //! What the Cargo finders share (spec: Finders): every workspace under the
 //! working folder, read through `cargo metadata`, and paths relative to it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -13,6 +13,18 @@ pub struct Workspace {
     pub target: PathBuf,
     /// The member packages' metadata objects.
     pub members: Vec<Value>,
+}
+
+impl Workspace {
+    /// Its root and its members' folders, which may lie outside the root.
+    fn folders(&self) -> Vec<PathBuf> {
+        self.members
+            .iter()
+            .filter_map(|m| Path::new(m["manifest_path"].as_str()?).parent())
+            .map(canonical)
+            .chain([self.root.clone()])
+            .collect()
+    }
 }
 
 /// The workspace enclosing the working folder, if any, plus the workspace of
@@ -58,6 +70,47 @@ pub fn workspaces() -> Result<Vec<Workspace>, String> {
         found.push(ws);
     }
     Ok(found)
+}
+
+/// Settings that reach every workspace below their folder.
+const SHARED: &[&str] = &[
+    "clippy.toml",
+    ".clippy.toml",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+];
+
+/// The workspaces the given files (relative to the working folder) can
+/// change: each file's own, the one with the nearest folder above it, and for
+/// a lint or toolchain setting every one below its folder too.
+pub fn touched(found: Vec<Workspace>, given: &HashSet<String>) -> Vec<Workspace> {
+    let here = canonical(Path::new("."));
+    let folders: Vec<Vec<PathBuf>> = found.iter().map(Workspace::folders).collect();
+    let mut keep: BTreeSet<usize> = BTreeSet::new();
+    for file in given {
+        let file = here.join(file);
+        let nearest = folders
+            .iter()
+            .enumerate()
+            .filter_map(|(i, ds)| {
+                let depths = ds.iter().filter(|d| file.starts_with(d));
+                depths.map(|d| d.components().count()).max().map(|n| (n, i))
+            })
+            .max();
+        keep.extend(nearest.map(|(_, i)| i));
+        let shared = file
+            .file_name()
+            .is_some_and(|n| SHARED.iter().any(|s| n == *s));
+        if let Some(below) = file.parent().filter(|_| shared) {
+            keep.extend((0..found.len()).filter(|&i| found[i].root.starts_with(below)));
+        }
+    }
+    found
+        .into_iter()
+        .enumerate()
+        .filter(|(i, _)| keep.contains(i))
+        .map(|(_, ws)| ws)
+        .collect()
 }
 
 /// The root folder of the workspace `folder` belongs to, or `None` outside any.

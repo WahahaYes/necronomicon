@@ -25,4 +25,4 @@ src/a.ts: canned Canned (whole file note)
 src/a.ts:2:1: canned Canned
 src/a.ts:2:3: canned Canned
 src/a.ts:2:3: canned Canned
-src/a.ts:2:3: canned Canned
+src/a.ts:2:3: canned Canned (note: with a colon)

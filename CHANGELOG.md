@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Shared `params:` at the top of `necro.yaml`.** A value several rules use, such as the folders that aren't shipped code, gets one home: any rule in `necro.yaml` or an include names it as `{name}`, and `override:` passes it to a pack rule (`tests: '{tests}'` on both `necro:behaviors` rules that ask). `--explain` marks it `(shared)`. `files:` and `exclude:` take parameters now, a rule's own included.
+- **A crashed rule is an error, not a pass.** A rule command that exits 1 with no hits and something on stderr, as an uncaught Python exception does, is now a check error (exit 2) showing that stderr. Before, it read as a clean result.
+- **`full`** names a file's only hit past 4 repeats by its location (`also at src/c.ts:1:1`) instead of `1 more in src/c.ts`, which read as one beyond a hit already shown.
+- **`terse` prints labels on line hits** (`src/t.py:1:14: python/types a type error ty reports (Object of type … (invalid-assignment))`), as it did for whole-file hits, so rules that pass on another tool's message say what's wrong. A label that only repeats the message or the matched text is left out.
+- **The baseline no longer stores line numbers**, which `--write-baseline` rewrote whenever code moved. Clearing hits now shows as deleted entries and nothing else, so a burndown's diff is its record. An older baseline still loads; the next `--write-baseline` drops its `line` keys. An older necro can't read the new file, so raise the pin everywhere before refreshing it.
+- **A warning when a rule's patterns match nothing.** A full run names each `files:` pattern, and each glob or pathspec of a `necro grep`, that no file matches: a folder that moved used to leave its rule passing while it checked nothing. It covers the repo's own rules, goes to stderr and doesn't change the exit code.
+- **A commit's clippy run checks only the workspaces it touches.** A narrowed run (`necro <file>…`, as the hook runs it) builds the workspaces the given files belong to instead of every one in the repo, so a change to one crate no longer cold-builds the others, and a CI job given one workspace's files needs only its system libraries. A full run is unchanged.
+- **`agent-files/rule-reference` checks a repo's own rule names** in the pointers the docs recommend, ``necro checks it (`core-isolated`)`` and ``(necro: `core-isolated`)``. Before, only pack rules and names after `necro --explain` or `--rule` were checked.
+- **Clearer words**: `gdscript/compile` says a GDExtension's library must be built first and that a preloaded resource leading back to its own script can pass or fail by load order, `gdscript/warnings` where `@warning_ignore` goes, `rust/no-unwrap` that it can't see into the crate's own macros, and the guide covers working through a baseline and splitting checks across CI jobs.
+- **Every finder answers `--help`** (`necro grep --help`) with its usage line and exits 0.
+
 ## 0.6.2 - 2026-12-20
 
 - **`behaviors/unlisted-test`** reports on the catalog, labelled with the test's path (`docs/BEHAVIORS.md: tests/test_x.py`), so a repo that leaves its test or fixture folder out of the run with a top-level `exclude` still sees unlisted tests.

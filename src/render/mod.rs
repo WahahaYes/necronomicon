@@ -7,7 +7,7 @@ pub mod explain;
 pub mod full;
 
 use crate::config::ConfigError;
-use crate::run::{Problem, Report};
+use crate::run::{Diagnostic, Problem, Report};
 
 /// Config errors to stderr, one per line.
 pub fn config_errors(errors: &[ConfigError]) {
@@ -53,8 +53,17 @@ pub fn setup_error(message: &str) {
     let _ = writeln!(std::io::stderr(), "necro: setup error: {message}");
 }
 
-/// Snapshot entries nothing consumed, after the hits: a warning, never a failure.
-pub fn stale_warning(report: &Report) {
+/// What a run warns about after the hits, never failing for it: patterns no
+/// file matches, and snapshot entries nothing consumed.
+pub fn warnings(report: &Report) {
+    for d in &report.dead_patterns {
+        let _ = writeln!(
+            std::io::stderr(),
+            "necro: warning: {}: no file matches {}; if its files moved, the rule checks nothing there",
+            d.rule,
+            d.pattern
+        );
+    }
     if report.stale_baseline > 0 {
         let n = report.stale_baseline;
         let _ = writeln!(
@@ -102,19 +111,26 @@ pub fn text(text: &str) {
     let _ = write!(std::io::stdout(), "{text}");
 }
 
+/// Whether a hit's label only repeats its message or the text it points at.
+/// A whole-file hit's never does: it's what tells two in one file apart.
+fn adds_nothing(d: &Diagnostic) -> bool {
+    if d.line == 0 {
+        return d.label.is_empty();
+    }
+    let source = d.source.as_deref().unwrap_or_default();
+    let at_hit: String = source.chars().skip(d.col.saturating_sub(1)).collect();
+    d.message.contains(&d.label) || at_hit.starts_with(&d.label)
+}
+
 /// One report in the `terse` format to stdout.
 pub fn terse(report: &Report) {
     let mut out = std::io::stdout().lock();
     for d in &report.diagnostics {
-        let (at, label) = if d.line == 0 {
-            let label = if d.label.is_empty() {
-                String::new()
-            } else {
-                format!(" ({})", d.label)
-            };
-            (d.file.clone(), label)
+        let at = full::location(d);
+        let label = if adds_nothing(d) {
+            String::new()
         } else {
-            (format!("{}:{}:{}", d.file, d.line, d.col), String::new())
+            format!(" ({})", d.label)
         };
         let _ = writeln!(out, "{at}: {} {}{label}", d.rule, d.message);
     }
@@ -132,7 +148,8 @@ usage: necro [-C <dir>] [--format full|terse] [--rule <name>] [--fix] [<file>…
        necro init
        necro grep [--skip-comments <marker>]… [--glob <glob>]… [--files-from <file>]
                   <regex> [-- <pathspec>…]
-       necro clippy [--tests] [--match <regex>] [--skip <regex>] <lint>…
+       necro clippy [--files-from <file>] [--tests] [--match <regex>]
+                    [--skip <regex>] <lint>…
        necro cargo-manifest
        necro --version
 

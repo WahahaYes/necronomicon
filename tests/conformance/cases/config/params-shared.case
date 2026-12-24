@@ -1,0 +1,47 @@
+# top-level params: any local or included rule names them in its command, words, files and exclude, a rule's own param shadows one, and an override passes one to a pack rule; other braces stay
+args: --format terse
+exit: 1
+-- necro.yaml --
+version: 0
+include: [necro/*.yaml, necro:rust-style]
+disable: [rust-style/doc-missing, rust-style/module-doc, rust-style/doc-length, rust-style/comment-border]
+params: { not-game: [':!src/dev/*', ':!src/test/*'], animal: mule, off: [src/gen, src/old], roles: [Boss, Chief] }
+override:
+  rust-style/weasel-type-names: { params: { role-words: 'Boss|{animal}' }, exclude: '^{off}/' }
+rules:
+  banned-word:
+    command: necro grep '\b{animal}s{0,1}\b' -- '*.ts' {not-game}
+    message: Banned word {animal}
+    exclude: '^{off}/'
+    why: Because.
+    fix: Say horse.
+-- necro/more.yaml --
+rules:
+  shadowed:
+    command: necro grep '{animal}' -- '*.ts' {not-game}
+    params: { animal: donkey }
+    message: Banned word {animal}
+    exclude: { glob: ['{off}/*'] }
+    why: Because.
+    fix: Say horse.
+-- src/a.ts --
+mules
+donkey
+-- src/dev/b.ts --
+mule donkey
+-- src/test/c.ts --
+mule donkey
+-- src/gen/d.ts --
+mule donkey
+-- src/old/e.ts --
+mule donkey
+-- src/f.rs --
+struct TheBoss;
+struct Themule;
+-- src/gen/g.rs --
+struct TheBoss;
+-- @stdout --
+src/a.ts:1:1: banned-word Banned word mule
+src/f.rs:1:1: rust-style/weasel-type-names a type named for a role, not a thing
+src/f.rs:2:1: rust-style/weasel-type-names a type named for a role, not a thing
+src/a.ts:2:1: shadowed Banned word donkey

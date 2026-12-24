@@ -183,7 +183,13 @@ rules:
       names), as a running game would, so autoloads and
       `class_name`s resolve. Type errors, unknown identifiers and parse
       errors count. A narrowed run loads only the changed scripts. A
-      project without its `.godot/` class cache is imported first. A
+      project without its `.godot/` class cache is imported first. Classes
+      a GDExtension defines exist only once its library is built, so build
+      it before necro runs, in CI too, or every script using one is a hit.
+      Scripts may refer to each other in a circle, but one that preloads a
+      resource holding a script still being loaded fails, or not, by which
+      loads first: a full run may pass where a run given one of them fails.
+      `load()` the resource when it's needed instead. A
       repo without Godot where necro runs disables this rule and
       gdscript/warnings.
     examples:
@@ -194,7 +200,7 @@ rules:
     files: '\.gd$|(^|/)project\.godot$'
     message: a GDScript warning Godot reports
     why: the warnings project.godot turns on are the editor's own review (shadowed names, unused variables and signals, integer division); outside the editor nobody sees them, so they pile up.
-    fix: change the code as the warning says. Where the code is right, put `@warning_ignore("<warning>")` above the line, named as in project.godot's debug/gdscript/warnings; to drop a warning everywhere, set it to 0 there.
+    fix: change the code as the warning says. Where the code is right, put `@warning_ignore("<warning>")` above the line (between a `##` doc comment and its declaration), named as in project.godot's debug/gdscript/warnings; to drop a warning everywhere, set it to 0 there.
     details: |
       The same headless load as gdscript/compile. Which warnings count,
       and at what level, is `project.godot`'s `debug/gdscript/warnings`

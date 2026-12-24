@@ -2,7 +2,7 @@
 //! Versioning). Every error is collected with its file, position and key
 //! path; nothing runs until all of it loads.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
@@ -66,6 +66,7 @@ pub enum Fixer {
 pub const FILES_WORD: &str = "{files}";
 
 /// One named value a rule's command and words use (spec: Parameters).
+#[derive(Clone)]
 pub struct Param {
     pub name: String,
     /// The value's kind as `Node::kind` names it, or `a list`.
@@ -75,9 +76,16 @@ pub struct Param {
     pub list: bool,
     /// Set by `override:` in necro.yaml.
     pub overridden: bool,
+    /// From the top-level `params:`, not the rule's own.
+    pub shared: bool,
 }
 
 impl Param {
+    /// The placeholder that stands for it.
+    fn word(&self) -> String {
+        format!("{{{}}}", self.name)
+    }
+
     fn joined(&self, sep: &str) -> String {
         self.values.join(sep)
     }
@@ -91,6 +99,19 @@ pub enum FileFilter {
 }
 
 impl FileFilter {
+    /// The patterns none of `files` match: the regex, or each such glob.
+    pub fn unmatched(&self, files: &[String]) -> Vec<String> {
+        match self {
+            FileFilter::Regex(..) if files.iter().any(|f| self.matches(f)) => vec![],
+            FileFilter::Regex(_, source) => vec![source.clone()],
+            FileFilter::Glob(set, globs) => {
+                let hit: BTreeSet<usize> = files.iter().flat_map(|f| set.matches(f)).collect();
+                let dead = globs.iter().enumerate().filter(|(i, _)| !hit.contains(i));
+                dead.map(|(_, g)| g.clone()).collect()
+            }
+        }
+    }
+
     fn matches(&self, path: &str) -> bool {
         match self {
             // A regex too costly to finish counts as a match: running a rule
@@ -133,11 +154,7 @@ impl Rule {
             .unwrap_or_default();
         let mut out = Vec::new();
         for word in words {
-            match self
-                .params
-                .iter()
-                .find(|p| p.list && word == format!("{{{}}}", p.name))
-            {
+            match self.params.iter().find(|p| p.list && word == p.word()) {
                 Some(p) => out.extend(p.values.iter().cloned()),
                 None => out.push(fill(&word, &self.params, ",")),
             }
@@ -201,11 +218,38 @@ impl Rule {
 
 /// `text` with each declared `{name}` replaced; other braces stay.
 fn fill(text: &str, params: &[Param], sep: &str) -> String {
+    fill_with(text, params, |p| p.joined(sep))
+}
+
+fn fill_with(text: &str, params: &[Param], value: impl Fn(&Param) -> String) -> String {
     let mut out = text.to_string();
     for p in params {
-        out = out.replace(&format!("{{{}}}", p.name), &p.joined(sep));
+        out = out.replace(&p.word(), &value(p));
     }
     out
+}
+
+/// `items` with each one that is exactly a list's `{name}` replaced by the
+/// list's own items, and `value` filling the names inside the others.
+fn splice(items: &[String], params: &[Param], value: impl Fn(&Param) -> String) -> Vec<String> {
+    items
+        .iter()
+        .flat_map(
+            |item| match params.iter().find(|p| p.list && *item == p.word()) {
+                Some(p) => p.values.clone(),
+                None => vec![fill_with(item, params, &value)],
+            },
+        )
+        .collect()
+}
+
+/// Whether `name`'s placeholder is anywhere in a node's text.
+fn mentions(node: &Node, word: &str) -> bool {
+    match &node.value {
+        Value::Seq(items) => items.iter().any(|n| mentions(n, word)),
+        Value::Map(items) => items.iter().any(|(_, n)| mentions(n, word)),
+        _ => node.as_str().is_some_and(|s| s.contains(word)),
+    }
 }
 
 /// The repo's rules, sorted by name.
@@ -363,7 +407,7 @@ pub fn valid_name(name: &str) -> bool {
 pub const DEFAULT_BASELINE: &str = "necro.baseline.yaml";
 
 const TOP_KEYS: &[&str] = &[
-    "version", "include", "disable", "override", "rules", "baseline", "exclude",
+    "version", "include", "disable", "override", "params", "rules", "baseline", "exclude",
 ];
 /// What `override:` may replace on a pack rule.
 const OVERRIDE_KEYS: &[&str] = &["files", "exclude", "params"];
@@ -447,9 +491,16 @@ pub fn load(root: &Path, files: &[String]) -> Result<Config, Vec<ConfigError>> {
     let baseline = m
         .get("baseline")
         .and_then(|(_, n)| string(&mut e, top_file, n, "baseline"));
+    let shared: Vec<Param> = m
+        .get("params")
+        .and_then(|(_, n)| params(&mut e, top_file, n, "params"))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(p, _)| Param { shared: true, ..p })
+        .collect();
     let exclude = m
         .get("exclude")
-        .and_then(|(_, n)| file_filter(&mut e, top_file, n, "exclude"));
+        .and_then(|(_, n)| file_filter(&mut e, top_file, n, "exclude", &shared));
 
     // (file, pack, node): the repo's include files, then the packs.
     let mut sources: Vec<(String, Option<&str>, Node)> = Vec::new();
@@ -521,7 +572,15 @@ pub fn load(root: &Path, files: &[String]) -> Result<Config, Vec<ConfigError>> {
                 continue;
             }
             seen.insert(name.clone(), file.to_string());
-            if let Some(mut rule) = load_rule(&mut e, root, file, key, value) {
+            if let Some(mut rule) = load_rule(
+                &mut e,
+                root,
+                file,
+                key,
+                value,
+                // A pack is the same in every repo: only override: reaches it.
+                if pack.is_none() { &shared } else { &[] },
+            ) {
                 rule.name = name;
                 rule.pack = pack.map(String::from);
                 rule.source = file.to_string();
@@ -536,7 +595,7 @@ pub fn load(root: &Path, files: &[String]) -> Result<Config, Vec<ConfigError>> {
         (off_rules, rules) = rules.into_iter().partition(|r| off.contains(&r.name));
     }
     if let Some((_, node)) = m.get("override") {
-        overrides(&mut e, top_file, node, &mut rules, &off_rules);
+        overrides(&mut e, top_file, node, &mut rules, &off_rules, &shared);
     }
 
     for rule in &mut rules {
@@ -620,8 +679,16 @@ fn disabled(e: &mut Errors, file: &str, node: &Node, rules: &[Rule]) -> Vec<Stri
 }
 
 /// Apply `override:`: each entry names a rule of an included pack that
-/// `disable` leaves on, and replaces its `files` or `exclude`.
-fn overrides(e: &mut Errors, file: &str, node: &Node, rules: &mut [Rule], off: &[Rule]) {
+/// `disable` leaves on, and replaces its `files` or `exclude`. `shared` are
+/// the top-level `params:` its values may name.
+fn overrides(
+    e: &mut Errors,
+    file: &str,
+    node: &Node,
+    rules: &mut [Rule],
+    off: &[Rule],
+    shared: &[Param],
+) {
     let Value::Map(items) = &node.value else {
         e.at(
             file,
@@ -650,11 +717,11 @@ fn overrides(e: &mut Errors, file: &str, node: &Node, rules: &mut [Rule], off: &
             continue;
         };
         if let Some((_, n)) = m.get("params") {
-            override_params(e, file, n, &format!("{path}.params"), rule);
+            override_params(e, file, n, &format!("{path}.params"), rule, shared);
         }
         for k in &OVERRIDE_KEYS[..2] {
             let Some((_, n)) = m.get(k) else { continue };
-            let Some(filter) = file_filter(e, file, n, &format!("{path}.{k}")) else {
+            let Some(filter) = file_filter(e, file, n, &format!("{path}.{k}"), shared) else {
                 continue;
             };
             match *k {
@@ -667,14 +734,29 @@ fn overrides(e: &mut Errors, file: &str, node: &Node, rules: &mut [Rule], off: &
 }
 
 /// `override: {<rule>: {params: …}}`: each name must be declared, its value
-/// of the default's kind.
-fn override_params(e: &mut Errors, file: &str, node: &Node, path: &str, rule: &mut Rule) {
+/// of the default's kind once the top-level `params:` it names are in place.
+fn override_params(
+    e: &mut Errors,
+    file: &str,
+    node: &Node,
+    path: &str,
+    rule: &mut Rule,
+    shared: &[Param],
+) {
     let Some(given) = params(e, file, node, path) else {
         return;
     };
     let mut any = false;
-    for (p, pos) in given {
+    for (mut p, pos) in given {
         let at = format!("{path}.{}", p.name);
+        match shared.iter().find(|s| !p.list && p.values == [s.word()]) {
+            Some(s) => {
+                p.kind = s.kind;
+                p.list = s.list;
+                p.values.clone_from(&s.values);
+            }
+            None => p.values = splice(&p.values, shared, |s| s.joined(",")),
+        }
         let Some(declared) = rule.params.iter_mut().find(|d| d.name == p.name) else {
             let names: Vec<&str> = rule.params.iter().map(|d| d.name.as_str()).collect();
             let has = if names.is_empty() {
@@ -789,6 +871,7 @@ fn params(e: &mut Errors, file: &str, node: &Node, path: &str) -> Option<Vec<(Pa
                 values,
                 list,
                 overridden: false,
+                shared: false,
             },
             (key.pos, value.pos),
         ));
@@ -832,7 +915,15 @@ fn include_files(e: &mut Errors, file: &str, node: &Node, files: &[String]) -> V
         .collect()
 }
 
-fn load_rule(e: &mut Errors, root: &Path, file: &str, key: &Key, node: &Node) -> Option<Rule> {
+/// One rule from its YAML; `shared` are the top-level `params:` it may name.
+fn load_rule(
+    e: &mut Errors,
+    root: &Path,
+    file: &str,
+    key: &Key,
+    node: &Node,
+    shared: &[Param],
+) -> Option<Rule> {
     let path = format!("rules.{}", key.name);
     let m = entries(e, file, node, &path, RULE_KEYS)?;
     let before = e.list.len();
@@ -907,17 +998,30 @@ fn load_rule(e: &mut Errors, root: &Path, file: &str, key: &Key, node: &Node) ->
             good: good?,
         })
     });
-    let files = m
-        .get("files")
-        .and_then(|(_, n)| file_filter(e, file, n, &at("files")));
-    let exclude = m
-        .get("exclude")
-        .and_then(|(_, n)| file_filter(e, file, n, &at("exclude")));
-    let params = m
+    let mut params: Vec<Param> = m
         .get("params")
         .and_then(|(_, n)| params(e, file, n, &at("params")))
         .map(|ps| ps.into_iter().map(|(p, _)| p).collect())
         .unwrap_or_default();
+    // The shared ones it names and doesn't declare itself. A text read from a
+    // file is in `words`, not in the node.
+    let words = [&message, &why, &fix, &details];
+    for s in shared {
+        let word = s.word();
+        let named = mentions(node, &word)
+            || words
+                .iter()
+                .any(|w| w.as_ref().is_some_and(|t| t.contains(&word)));
+        if named && !params.iter().any(|p| p.name == s.name) {
+            params.push(s.clone());
+        }
+    }
+    let files = m
+        .get("files")
+        .and_then(|(_, n)| file_filter(e, file, n, &at("files"), &params));
+    let exclude = m
+        .get("exclude")
+        .and_then(|(_, n)| file_filter(e, file, n, &at("exclude"), &params));
     if e.list.len() > before {
         return None;
     }
@@ -940,11 +1044,22 @@ fn load_rule(e: &mut Errors, root: &Path, file: &str, key: &Key, node: &Node) ->
 }
 
 /// `files:` or `exclude:`: a regex string, or `{glob: <glob or list>}` with
-/// globset's defaults, so `*` crosses `/` as in prek.
-fn file_filter(e: &mut Errors, file: &str, node: &Node, path: &str) -> Option<FileFilter> {
+/// globset's defaults, so `*` crosses `/` as in prek. The `params` it names
+/// are put in place: a list becomes a group of alternatives, or more globs.
+fn file_filter(
+    e: &mut Errors,
+    file: &str,
+    node: &Node,
+    path: &str,
+    params: &[Param],
+) -> Option<FileFilter> {
     if let Some(source) = node.as_str() {
-        return match fancy_regex::Regex::new(source) {
-            Ok(re) => Some(FileFilter::Regex(re, source.to_string())),
+        let source = fill_with(source, params, |p| match p.list {
+            true => format!("(?:{})", p.joined("|")),
+            false => p.joined(""),
+        });
+        return match fancy_regex::Regex::new(&source) {
+            Ok(re) => Some(FileFilter::Regex(re, source)),
             Err(err) => {
                 e.at(
                     file,
@@ -991,22 +1106,27 @@ fn file_filter(e: &mut Errors, file: &str, node: &Node, path: &str) -> Option<Fi
     };
     let mut set = GlobSetBuilder::new();
     let mut ok = true;
+    let mut filled = Vec::new();
     for (glob, pos, p) in &globs {
-        match GlobBuilder::new(glob).build() {
-            Ok(g) => {
-                set.add(g);
+        let several = |p: &Param| match p.list {
+            true => format!("{{{}}}", p.joined(",")),
+            false => p.joined(""),
+        };
+        for glob in splice(std::slice::from_ref(glob), params, several) {
+            match GlobBuilder::new(&glob).build() {
+                Ok(g) => {
+                    set.add(g);
+                }
+                Err(err) => {
+                    e.at(file, *pos, p, format!("bad glob: {}", err.kind()));
+                    ok = false;
+                }
             }
-            Err(err) => {
-                e.at(file, *pos, p, format!("bad glob: {}", err.kind()));
-                ok = false;
-            }
+            filled.push(glob);
         }
     }
     let set = set.build().ok().filter(|_| ok)?;
-    Some(FileFilter::Glob(
-        set,
-        globs.into_iter().map(|(g, _, _)| g).collect(),
-    ))
+    Some(FileFilter::Glob(set, filled))
 }
 
 /// necro's own rules for allows (spec: Allows); their message names the allow's rule.

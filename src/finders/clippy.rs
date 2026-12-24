@@ -3,15 +3,16 @@
 
 use crate::args::{self, Spec};
 use crate::command::Hit;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::process::Command;
 
 use regex::Regex;
 use serde_json::Value;
 
-use super::cargo::{Workspace, cache, relative, workspaces};
+use super::cargo::{Workspace, cache, relative, touched, workspaces};
+use super::grep::read_list;
 
-const USAGE: &str = "necro clippy [--tests] [--match <regex>] [--skip <regex>] (<lint>… | --others [--except=<lint>,…])";
+pub(super) const USAGE: &str = "necro clippy [--files-from <file>] [--tests] [--match <regex>] [--skip <regex>] (<lint>… | --others [--except=<lint>,…])";
 
 /// Every lint a run sets to warn, the ones necro:rust uses. One fixed list
 /// keeps clippy's arguments the same for every rule, so cargo replays its
@@ -31,6 +32,8 @@ const LINTS: &[&str] = &[
 ];
 
 struct Options {
+    /// `--files-from`: only the workspaces these files belong to.
+    only: Option<HashSet<String>>,
     tests: bool,
     keep: Option<Regex>,
     drop: Option<Regex>,
@@ -44,7 +47,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
     let parsed = args::parse(
         args,
         &Spec {
-            values: &["--match", "--skip", "--except"],
+            values: &["--files-from", "--match", "--skip", "--except"],
             flags: &["--tests", "--others"],
             pathspecs: false,
         },
@@ -99,7 +102,10 @@ fn parse(args: &[String]) -> Result<Options, String> {
         return Err(format!("give at least one lint: {USAGE}"));
     }
 
+    let only = parsed.value("--files-from").map(read_list).transpose()?;
+
     Ok(Options {
+        only,
         tests,
         keep,
         drop,
@@ -115,7 +121,11 @@ pub fn run(args: &[String]) -> Result<Vec<Hit>, String> {
     let wanted: Vec<String> = o.lints.iter().map(|l| format!("clippy::{l}")).collect();
     // (path, line) -> (column, location, message): one hit per line.
     let mut hits: BTreeMap<(String, usize), (usize, String, String)> = BTreeMap::new();
-    for ws in workspaces()? {
+    let mut found = workspaces()?;
+    if let Some(only) = &o.only {
+        found = touched(found, only);
+    }
+    for ws in found {
         check(&ws, &o, &wanted, &mut hits)?;
     }
     Ok(hits

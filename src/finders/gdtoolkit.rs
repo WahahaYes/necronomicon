@@ -12,7 +12,7 @@ use regex::Regex;
 use super::gdscan::{gd_files, has_inline_lambda};
 use super::grep::read_list;
 
-const USAGE: &str = "necro gdtoolkit [--files-from <file>] [--line-length <n>] \
+pub(super) const USAGE: &str = "necro gdtoolkit [--files-from <file>] [--line-length <n>] \
                      [--write [--only-at <file>]] (format|lint|parse) [-- <pathspec>…]";
 
 /// The checks `gdtoolkit` knows.

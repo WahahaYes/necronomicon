@@ -70,6 +70,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `config/params.case`
 
+### `config-parameters-shared`
+
+**Scenario:** Given `params` at the top of `necro.yaml`, when a local or included rule names one in its command, words, `files` or `exclude`, or an override passes one to a pack rule, then the value takes its place, unless the rule declares its own.
+
+**Spec:** [Parameters](../spec/v0.md#parameters)
+
+**Proved by:** `config/params-shared.case`, `config/params-shared-bad.case`, `packs/behaviors-shared-tests.case`, `explain/shared-params.case`
+
 ### `config-text-file-resolved`
 
 **Scenario:** Given a text field that points at a file, when necro runs, then the file's content is printed as is; when the file does not exist, necro reports a config error.
@@ -252,11 +260,11 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `command-errors-are-check-errors`
 
-**Scenario:** Given a command that exits other than 0 or 1, prints a line that doesn't parse, or names a path that isn't a file, when necro runs, then it reports a check error with the end of the command's stderr, and other rules still report.
+**Scenario:** Given a command that exits other than 0 or 1, exits 1 with only stderr, prints a line that doesn't parse, or names a path that isn't a file, when necro runs, then it reports a check error with the end of the command's stderr, and other rules still report.
 
 **Spec:** [Commands](../spec/v0.md#commands)
 
-**Proved by:** `command/bad-line.case`, `command/exit-code.case`, `command/not-a-file.case`
+**Proved by:** `command/bad-line.case`, `command/crash.case`, `command/exit-code.case`, `command/not-a-file.case`
 
 ### `clean-command-run-is-silent`
 
@@ -389,6 +397,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 **Spec:** [Finders](../spec/v0.md#finders)
 
 **Proved by:** `clippy/enclosing.case`, `clippy/no-workspace.case`, `clippy/workspaces.case`
+
+### `clippy-narrows-to-touched-workspaces`
+
+**Scenario:** Given a narrowed run, when a clippy rule runs, then only the workspaces the given files belong to are built and checked, each whole, and a lint or toolchain setting counts for every workspace below it.
+
+**Spec:** [`necro clippy`](../spec/v0.md#necro-clippy)
+
+**Proved by:** `clippy/narrow.case`, `clippy/narrow-settings.case`
 
 ### `clippy-reports-primary-spans`
 
@@ -942,7 +958,7 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `agent-files-rule-reference-checks`
 
-**Scenario:** Given `AGENTS.md`, `CLAUDE.md` and `SKILL.md` files that reference rules via `necro --explain`, `necro --rule` or backticked `<pack>/<rule>`, when `necro agent-files rule-reference` runs, then each referenced rule must be one that `necro.yaml` turns on; disabled pack rules and unknown rules are reported.
+**Scenario:** Given `AGENTS.md`, `CLAUDE.md` and `SKILL.md` files that reference rules via `necro --explain`, `necro --rule`, backticked `<pack>/<rule>` or a pointer such as ``necro checks it (`<rule>`)``, when `necro agent-files rule-reference` runs, then each referenced rule must be one that `necro.yaml` turns on; disabled pack rules and unknown rules are reported.
 
 **Spec:** [Finders](../spec/v0.md#finders)
 
@@ -1090,13 +1106,13 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `baseline/edited-line.case`, `baseline/over-count.case`, `baseline/whole-file-label.case`
 
-### `baseline-line-is-hint`
+### `baseline-survives-moved-code`
 
-**Scenario:** Given a baseline entry with a stored line, when the matching line moves to a different line number, then it is still silenced because the line is only a hint.
+**Scenario:** Given a baselined hit, when its line moves, then it is still silenced, and a refreshed baseline holds no line number, whether or not the old one did.
 
 **Spec:** [Baseline](../spec/v0.md#baseline)
 
-**Proved by:** `baseline/line-shift.case`
+**Proved by:** `baseline/line-shift.case`, `baseline/scoped-regen-merges.case`
 
 ### `baseline-new-hits-fail`
 
@@ -1296,6 +1312,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `full/progressive.case`
 
+### `messages-terse-label`
+
+**Scenario:** Given a hit with a label, when necro prints in terse, then the label follows the message in parentheses, unless it only repeats the message or the matched text.
+
+**Spec:** [Messages](../spec/v0.md#messages)
+
+**Proved by:** `command/output-forms.case`, `packs/python.case`, `allows/unused.case`, `narrow/finder.case`
+
 ### `messages-underline-and-label`
 
 **Scenario:** Given a hit with `col-endcol`, when necro prints in full, then the underline spans the columns; a label that isn't the underlined text sits beside the caret on the first hit and after the location on repeats; with only `col` a single caret is shown.
@@ -1330,7 +1354,7 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 ### `messages-folded-repeats`
 
-**Scenario:** Given more than 4 repeats of a rule in a file, when necro prints in full, then the first 4 are shown with location and fix and the rest are counted as `N more in <file>`, except whole-file hits with a label, which are each shown.
+**Scenario:** Given more than 4 repeats of a rule in a file, when necro prints in full, then the first 4 are shown with location and fix and the rest are counted as `N more in <file>`, or named by location when it is the only one in its file, except whole-file hits with a label, which are each shown.
 
 **Spec:** [Messages](../spec/v0.md#messages)
 
@@ -1377,6 +1401,22 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 **Spec:** [CLI](../spec/v0.md#cli)
 
 **Proved by:** `cli/rule-unknown.case`
+
+### `cli-warns-of-dead-patterns`
+
+**Scenario:** Given a rule of the repo's own whose `files` or `necro grep` pattern matches no file, when necro runs in full, then it warns on stderr with the rule and the pattern and the exit code stays the same; a narrowed run, exclusions and pack rules give no warning.
+
+**Spec:** [Narrowed runs](../spec/v0.md#narrowed-runs)
+
+**Proved by:** `cli/dead-patterns.case`, `narrow/dead-patterns.case`
+
+### `cli-finder-help`
+
+**Scenario:** Given `--help` after a finder's name, when it runs, then it prints that finder's usage line and exits 0.
+
+**Spec:** [Finders](../spec/v0.md#finders)
+
+**Proved by:** `cli/finder-help.case`
 
 ### `cli-unknown-option-error`
 

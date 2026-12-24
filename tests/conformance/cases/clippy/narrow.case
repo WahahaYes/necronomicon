@@ -1,0 +1,36 @@
+# a narrowed run checks only the given files' workspaces: the nested engine is checked whole, and app, which doesn't compile, isn't built
+args: --format terse app/engine/src/other.rs
+exit: 1
+-- necro.yaml --
+version: 0
+rules:
+  no-unwrap:
+    command: necro clippy unwrap_used
+    message: Unwrap
+    why: Because.
+    fix: Don't.
+-- app/Cargo.toml --
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+-- app/src/lib.rs --
+this doesn't compile
+-- app/engine/Cargo.toml --
+[package]
+name = "engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+-- app/engine/src/lib.rs --
+mod other;
+pub fn f(s: &str) -> u8 {
+    s.parse().unwrap()
+}
+-- app/engine/src/other.rs --
+// nothing here
+-- @stdout --
+app/engine/src/lib.rs:3:5: no-unwrap Unwrap (used `unwrap()` on a `Result` value)

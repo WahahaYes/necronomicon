@@ -8,7 +8,7 @@ use super::known;
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro header [--files-from <file>] [--template <file>] \
+pub(super) const USAGE: &str = "necro header [--files-from <file>] [--template <file>] \
                      [--marker <ext>=<marker>]… [--similar <percent>] \
                      [--write [--only-at <file>]] [<line>…] [-- <pathspec>…]";
 

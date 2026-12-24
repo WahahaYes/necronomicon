@@ -10,6 +10,7 @@ use crate::allows::{self, Allow};
 use crate::baseline::Baseline;
 use crate::command::{self, Failure};
 use crate::config::{self, Config, Rule};
+use crate::reach::{self, Dead};
 use crate::render;
 
 /// How long a command runs before necro says so; it isn't killed (spec:
@@ -60,6 +61,8 @@ pub struct Report {
     pub problems: Vec<Problem>,
     /// Snapshot entries no observed hit consumed: a warning, never a failure.
     pub stale_baseline: usize,
+    /// Patterns no file matches, in a full run: a warning too.
+    pub dead_patterns: Vec<Dead>,
 }
 
 impl Report {
@@ -105,6 +108,9 @@ pub fn run(config: &Config, root: &Path, only: Option<&str>, given: Option<&[Str
         }
         Err(e) => report.problems.push(Problem::Setup(e.to_string())),
     }
+    if given.is_none() {
+        report.dead_patterns = reach::dead(config, root, only);
+    }
     report
 }
 
@@ -131,7 +137,7 @@ pub fn run_observed(
         }
     };
     let list_path = list.as_ref().map(|l| l.path.as_path());
-    let outputs: Vec<Result<Vec<String>, Failure>> = std::thread::scope(|s| {
+    let outputs: Vec<Result<command::Output, Failure>> = std::thread::scope(|s| {
         let (done, finished) = mpsc::channel();
         let handles: Vec<_> = selected
             .iter()
@@ -162,7 +168,10 @@ pub fn run_observed(
     let mut raw: Vec<Raw> = Vec::new();
     let mut ran: BTreeSet<&str> = BTreeSet::new();
     for (rule, output) in selected.iter().copied().zip(outputs) {
-        match output.and_then(|lines| read_hits(root, &lines)) {
+        match output
+            .and_then(command::Output::hit_lines)
+            .and_then(|lines| read_hits(root, &lines))
+        {
             Ok(hits) => {
                 ran.insert(&rule.name);
                 // An excluded file is outside the rule, or the whole run, in every run.

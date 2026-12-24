@@ -25,6 +25,6 @@ func test_kept() -> void:
 func test_route() -> void:
 	pass
 -- @stdout --
-CATALOG.md:3:33: behaviors/proof-missing a behavior whose proof isn't there
+CATALOG.md:3:33: behaviors/proof-missing a behavior whose proof isn't there (no file spec/gone.gd)
 src/route.gd:1:1: behaviors/test-outside-tests a test defined outside the test files
 CATALOG.md: behaviors/unlisted-test a test file no behavior lists (spec/extra.gd)

@@ -19,7 +19,7 @@ A convention has one home. If a command can check it, it's a rule, whose words t
 
 ## Keeping AGENTS.md in step
 
-- A rule that shapes the architecture gets a one-line pointer in `AGENTS.md`, naming it: "core never imports app; necro checks it (`core-isolated`)".
+- A rule that shapes the architecture gets a one-line pointer in `AGENTS.md`, naming it: "core never imports app; necro checks it (`<rule>`)".
 - An `AGENTS.md` line that said the same thing shrinks to that pointer, or goes.
 - Allows piling up on a rule mean the rule is wrong: narrow it, or move the convention back to prose.
 

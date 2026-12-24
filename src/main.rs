@@ -10,6 +10,7 @@ mod files;
 mod finders;
 mod init;
 mod packs;
+mod reach;
 mod render;
 mod run;
 mod skills;
@@ -209,7 +210,7 @@ fn main_with(args: Args) -> Result<u8, String> {
             render::full(report);
         }
         render::problems(report);
-        render::stale_warning(report);
+        render::warnings(report);
         let code = report.exit_code();
         return Ok(if done.changed > 0 { code.max(1) } else { code });
     }
@@ -224,7 +225,7 @@ fn main_with(args: Args) -> Result<u8, String> {
         );
     }
     render::problems(&report);
-    render::stale_warning(&report);
+    render::warnings(&report);
     Ok(report.exit_code())
 }
 

@@ -9,6 +9,5 @@ entries:
   - rule: "necro/unused-allow"
     path: "src/a.ts"
     fingerprint: "const ok = 1; //"
-    line: 1
 -- @stdout --
 src/a.ts:1:18: necro/unused-allow the allow for banned-word suppresses nothing

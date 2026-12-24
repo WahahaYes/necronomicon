@@ -65,8 +65,9 @@ rules:
     why: a pointer to a rule that was renamed, disabled or deleted sends the agent to `--explain` for nothing, and the convention it pointed at is no longer covered where the text says.
     fix: point to the rule's current name, or, if the rule is gone on purpose, rewrite the line as prose or delete it.
     details: |
-      Names after `necro --explain` or `necro --rule`, and backticked
-      `<pack>/<rule>` names, in AGENTS.md, CLAUDE.md and SKILL.md files,
+      Names after `necro --explain` or `necro --rule`, backticked
+      `<pack>/<rule>` names, and backticked names in a pointer, ``(necro:
+      `<rule>`)`` or ``necro checks it (`<rule>`)``, in AGENTS.md, CLAUDE.md and SKILL.md files,
       checked against the rules necro.yaml turns on.
   stale-skill:
     command: necro agent-files stale-skill

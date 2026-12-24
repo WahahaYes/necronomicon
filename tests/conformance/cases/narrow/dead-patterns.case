@@ -1,0 +1,20 @@
+# a narrowed run doesn't warn about patterns no file matches
+args: src/a.ts
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+rules:
+  half-moved:
+    command: necro grep donkey -- 'src/*' 'lib/*' ':!gone/*'
+    files: { glob: ['src/*', 'old/*'] }
+    message: Half moved
+    why: Because.
+    fix: Say good.
+  moved:
+    command: necro grep --glob 'app/*.ts' --glob '!gone/*' donkey
+    files: ^app/
+    message: Moved
+    why: Because.
+    fix: Say good.
+-- src/a.ts --
+fine

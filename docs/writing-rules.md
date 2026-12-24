@@ -48,6 +48,16 @@ doc-length:
 
 Only declared names are replaced, so a regex's own braces (`-{6,}`) stay. A value is one word of the command however it reads, and a list given as a whole word (`-- {paths}`) becomes one word per item.
 
+A value several rules need goes in `params:` at the top of `necro.yaml`, where any rule there or in an include can name it, in `files` and `exclude` too, and `override:` can pass it to a pack rule. When a folder moves, one line changes:
+
+```yaml
+params:
+  not-game: [':!test/*', ':!dev/*']
+rules:
+  no-print:
+    command: necro grep '\bprint\(' -- '*.gd' {not-game}
+```
+
 ## Fixes
 
 A rule that knows its fix can apply it. For a pattern, give `necro grep` the replacement; for anything else, name the fixing command in `autofix`, with `{files}` where the files go:
@@ -74,6 +84,14 @@ typecheck:
 ```
 
 A rule that runs runs in full, so a hit it causes elsewhere still shows, except in excluded files: `exclude` puts files outside the rule in every run, and its hits there are dropped. A rule without a filter always runs. `necro` with no files, and `--write-baseline`, cover everything.
+
+A run with no files also warns when a rule's `files:`, or a glob or pathspec of its `necro grep`, matches no file: usually a folder moved and the rule now checks nothing. For a rule that bans a file, leave `files:` off, or a clean repo gets the warning.
+
+A CI job can take a share of the checks by passing its files: `git ls-files '*.gd' | xargs necro` where Godot is installed, and the rest in a job without it.
+
+## Baseline
+
+`necro --write-baseline` records today's hits in `necro.baseline.yaml`, so a new rule fails only on new ones. An entry is the rule, the path and the text of the flagged line, not its number: moving code keeps it, but editing that line, even renaming a variable on it, makes the hit new again. Fix it then, or refresh the baseline. Work through a baseline by fixing hits and refreshing: the diff should only delete entries. necro writes the file, so keep formatters off it (`.prettierignore`).
 
 ## Layout
 

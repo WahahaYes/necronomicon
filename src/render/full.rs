@@ -42,7 +42,7 @@ pub fn wrap(prefix: &str, text: &str) -> String {
     out
 }
 
-fn location(d: &Diagnostic) -> String {
+pub(super) fn location(d: &Diagnostic) -> String {
     if d.line == 0 {
         d.file.clone()
     } else {
@@ -81,12 +81,7 @@ pub fn render(report: &Report) -> String {
         if *n == 1 {
             first(&mut out, &head, d);
         } else if *n <= REPEATS + 1 || (d.line == 0 && !d.label.is_empty()) {
-            let label = if d.label.is_empty() {
-                String::new()
-            } else {
-                format!(": {}", d.label)
-            };
-            let _ = writeln!(out, "{head}: also at {}{label}", location(d));
+            let _ = writeln!(out, "{head}: also at {}{}", location(d), beside(d));
             out.push_str(&wrap("   = fix: ", &d.fix));
             out.push('\n');
         } else {
@@ -99,13 +94,38 @@ pub fn render(report: &Report) -> String {
         let run_ends = diags.get(i + 1).is_none_or(|n| n.rule != d.rule);
         if run_ends && !folded.is_empty() {
             for (f, n) in folded.drain(..) {
-                let _ = writeln!(out, "error[{}]: {n} more in {}", f.rule, f.file);
+                // "1 more" only reads right beside a hit already shown there.
+                let start = i + 1 - shown.get(f.rule.as_str()).copied().unwrap_or_default();
+                let seen = diags[start..]
+                    .iter()
+                    .take(REPEATS + 1)
+                    .any(|d| d.file == f.file);
+                if n == 1 && !seen {
+                    let _ = writeln!(
+                        out,
+                        "error[{}]: also at {}{}",
+                        f.rule,
+                        location(f),
+                        beside(f)
+                    );
+                } else {
+                    let _ = writeln!(out, "error[{}]: {n} more in {}", f.rule, f.file);
+                }
             }
             out.push('\n');
         }
     }
     out.push_str(&summary(report));
     out
+}
+
+/// A repeat's label, as it follows the location.
+fn beside(d: &Diagnostic) -> String {
+    if d.label.is_empty() {
+        String::new()
+    } else {
+        format!(": {}", d.label)
+    }
 }
 
 fn first(out: &mut String, head: &str, d: &Diagnostic) {

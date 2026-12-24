@@ -10,6 +10,5 @@ entries:
   - rule: "banned-word"
     path: "src/a.ts"
     fingerprint: "const a = \"donkey\";"
-    line: 1
 -- @stdout --
 src/a.ts:2:12: banned-word Banned word

@@ -12,7 +12,8 @@ use super::ruff::{at, diagnostics, here, py_files, relative};
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro ty [--files-from <file>] [--except=<rule>,…] [-- <pathspec>…]";
+pub(super) const USAGE: &str =
+    "necro ty [--files-from <file>] [--except=<rule>,…] [-- <pathspec>…]";
 
 /// Files per ty run, so a large repo stays under the argument limit.
 const CHUNK: usize = 400;

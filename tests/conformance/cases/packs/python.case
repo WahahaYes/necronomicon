@@ -32,18 +32,18 @@ count: int = "three"
 def test_load(tmp_path):
     assert tmp_path
 -- @stdout --
-src/a.py:7:5: python/annotations a function argument or public return with no type
-src/a.py:7:10: python/annotations a function argument or public return with no type
-src/a.py:7:17: python/annotations a function argument or public return with no type
-src/a.py:14:12: python/annotations a function argument or public return with no type
-src/a.py:17:25: python/blanket-ignore a type ignore or noqa that names no code
-src/a.py:15:17: python/is-compare a comparison to None or a type with ==
-src/a.py:16:18: python/logging-fstring an f-string in a logging call
-src/a.py:11:9: python/raise-from an exception raised in an except block without from
-src/a.py:17:5: python/ruff a ruff diagnostic
-src/a.py:19:23: python/ruff a ruff diagnostic
+src/a.py:7:5: python/annotations a function argument or public return with no type (Missing return type annotation for public function `load` (ANN201))
+src/a.py:7:10: python/annotations a function argument or public return with no type (Missing type annotation for function argument `table` (ANN001))
+src/a.py:7:17: python/annotations a function argument or public return with no type (Missing type annotation for function argument `key` (ANN001))
+src/a.py:14:12: python/annotations a function argument or public return with no type (Missing type annotation for function argument `value` (ANN001))
+src/a.py:17:25: python/blanket-ignore a type ignore or noqa that names no code (Use specific rule codes when ignoring type issues (PGH003))
+src/a.py:15:17: python/is-compare a comparison to None or a type with == (Comparison to `None` should be `cond is None` (E711))
+src/a.py:16:18: python/logging-fstring an f-string in a logging call (Logging statement uses f-string (G004))
+src/a.py:11:9: python/raise-from an exception raised in an except block without from (Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling (B904))
+src/a.py:17:5: python/ruff a ruff diagnostic (Local variable `x` is assigned to but never used (F841))
+src/a.py:19:23: python/ruff a ruff diagnostic (Function definition does not bind loop variable `i` (B023))
 src/fmt.py: python/ruff-format a Python file ruff format would change (needs reformatting)
-src/a.py:2:1: python/star-import a star import, or a name that may come from one
-src/a.py:17:9: python/star-import a star import, or a name that may come from one
-src/a.py:17:25: python/types a type error ty reports
-src/t.py:1:14: python/types a type error ty reports
+src/a.py:2:1: python/star-import a star import, or a name that may come from one (`from os.path import *` used; unable to detect undefined names (F403))
+src/a.py:17:9: python/star-import a star import, or a name that may come from one (`join` may be undefined, or defined from star imports (F405))
+src/a.py:17:25: python/types a type error ty reports (Unused blanket `type: ignore` directive (unused-type-ignore-comment))
+src/t.py:1:14: python/types a type error ty reports (Object of type `Literal["three"]` is not assignable to `int` (invalid-assignment))
