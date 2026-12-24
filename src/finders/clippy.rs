@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use super::cargo::{Workspace, cache, relative, workspaces};
 
-const USAGE: &str = "necro clippy [--tests] [--match <regex>] [--skip <regex>] (<lint>… | --others [--except=<lint>,…])";
+pub(super) const USAGE: &str = "necro clippy [--tests] [--match <regex>] [--skip <regex>] (<lint>… | --others [--except=<lint>,…])";
 
 /// Every lint a run sets to warn, the ones necro:rust uses. One fixed list
 /// keeps clippy's arguments the same for every rule, so cargo replays its

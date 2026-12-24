@@ -9,7 +9,7 @@ use super::{known, text_lines};
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro rust-docs [--files-from <file>] [--header <n>] [--item <n>] \
+pub(super) const USAGE: &str = "necro rust-docs [--files-from <file>] [--header <n>] [--item <n>] \
                       (missing|module|length) [-- <pathspec>…]";
 
 const CHECKS: &[&str] = &["missing", "module", "length"];

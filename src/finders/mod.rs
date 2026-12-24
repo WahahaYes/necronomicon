@@ -41,6 +41,8 @@ pub enum Fix {
 pub struct FinderCapability {
     /// The finder's name (e.g., "grep").
     pub name: &'static str,
+    /// Its usage line, for `--help`.
+    pub usage: &'static str,
     /// The finder function.
     pub run: Finder,
     /// Whether a narrowed run can pass `--files-from` to this finder.
@@ -53,78 +55,91 @@ pub struct FinderCapability {
 pub const FINDER_REGISTRY: &[FinderCapability] = &[
     FinderCapability {
         name: "agent-files",
+        usage: agent_files::USAGE,
         run: agent_files::run,
         narrowable: false,
         fix: Fix::WithCheck(&["claude-md", "skill-link"]),
     },
     FinderCapability {
         name: "behaviors",
+        usage: behaviors::USAGE,
         run: behaviors::run,
         narrowable: true,
         fix: Fix::No,
     },
     FinderCapability {
         name: "cargo-manifest",
+        usage: manifest::USAGE,
         run: manifest::run,
         narrowable: false,
         fix: Fix::No,
     },
     FinderCapability {
         name: "clippy",
+        usage: clippy::USAGE,
         run: clippy::run,
         narrowable: false,
         fix: Fix::No,
     },
     FinderCapability {
         name: "gdscan",
+        usage: gdscan::USAGE,
         run: gdscan::run,
         narrowable: true,
         fix: Fix::WithCheck(&["spacing"]),
     },
     FinderCapability {
         name: "gdtoolkit",
+        usage: gdtoolkit::USAGE,
         run: gdtoolkit::run,
         narrowable: true,
         fix: Fix::WithCheck(&["format"]),
     },
     FinderCapability {
         name: "godot",
+        usage: godot::USAGE,
         run: godot::run,
         narrowable: true,
         fix: Fix::No,
     },
     FinderCapability {
         name: "grep",
+        usage: grep::USAGE,
         run: grep::run,
         narrowable: true,
         fix: Fix::WithOption("--replace"),
     },
     FinderCapability {
         name: "header",
+        usage: header::USAGE,
         run: header::run,
         narrowable: true,
         fix: Fix::Always,
     },
     FinderCapability {
         name: "ruff",
+        usage: ruff::USAGE,
         run: ruff::run,
         narrowable: true,
         fix: Fix::WithCheck(&["format"]),
     },
     FinderCapability {
         name: "rust-docs",
+        usage: rust_docs::USAGE,
         run: rust_docs::run,
         narrowable: true,
         fix: Fix::No,
     },
     FinderCapability {
         name: "rustfmt",
+        usage: rustfmt::USAGE,
         run: rustfmt::run,
         narrowable: false,
         fix: Fix::Always,
     },
     FinderCapability {
         name: "ty",
+        usage: ty::USAGE,
         run: ty::run,
         narrowable: true,
         fix: Fix::No,
@@ -176,6 +191,11 @@ fn sort_hits(hits: &mut [String]) {
 pub fn dispatch(args: &[String]) -> Option<u8> {
     let (name, rest) = args.split_first()?;
     let cap = find_finder(name)?;
+    let mut options = rest.iter().take_while(|a| *a != "--");
+    if options.any(|a| a == "--help" || a == "-h") {
+        render::line(cap.usage);
+        return Some(0);
+    }
     Some(match (cap.run)(rest) {
         Ok(hits) => {
             // Convert command::Hit to strings for output

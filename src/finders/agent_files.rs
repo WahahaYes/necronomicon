@@ -14,7 +14,7 @@ use crate::yaml::{self, Value};
 use super::grep::read_list;
 use crate::args::{self, Spec};
 
-const USAGE: &str = "necro agent-files [--write [--only-at <file>]] \
+pub(super) const USAGE: &str = "necro agent-files [--write [--only-at <file>]] \
      (claude-md|claude-md-alone|skill-link|skill-misplaced|skill-frontmatter|\
      other-instructions|rule-reference|stale-skill)";
 

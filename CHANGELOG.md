@@ -4,6 +4,7 @@
 
 - **A crashed rule is an error, not a pass.** A rule command that exits 1 with no hits and something on stderr, as an uncaught Python exception does, is now a check error (exit 2) showing that stderr. Before, it read as a clean result.
 - **`full`** names a file's only hit past 4 repeats by its location (`also at src/c.ts:1:1`) instead of `1 more in src/c.ts`, which read as one beyond a hit already shown.
+- **Every finder answers `--help`** (`necro grep --help`) with its usage line and exits 0.
 
 ## 0.6.2 - 2026-12-20
 

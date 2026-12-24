@@ -1,0 +1,4 @@
+# a finder's --help prints its usage line
+args: clippy --help
+-- @stdout --
+necro clippy [--tests] [--match <regex>] [--skip <regex>] (<lint>… | --others [--except=<lint>,…])

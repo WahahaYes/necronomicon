@@ -14,7 +14,7 @@ use regex_syntax::hir::literal::{ExtractKind, Extractor};
 use super::gdscript;
 use super::{known, regex_error, text_lines};
 
-const USAGE: &str = "necro grep [--skip-comments <marker>]… [--glob <glob>]… \
+pub(super) const USAGE: &str = "necro grep [--skip-comments <marker>]… [--glob <glob>]… \
      [--files-from <file>] [--replace <text> [--write] [--only-at <file>]] <regex> \
      [-- <pathspec>…]";
 

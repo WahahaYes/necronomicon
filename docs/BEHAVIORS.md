@@ -1378,6 +1378,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `cli/rule-unknown.case`
 
+### `cli-finder-help`
+
+**Scenario:** Given `--help` after a finder's name, when it runs, then it prints that finder's usage line and exits 0.
+
+**Spec:** [Finders](../spec/v0.md#finders)
+
+**Proved by:** `cli/finder-help.case`
+
 ### `cli-unknown-option-error`
 
 **Scenario:** Given an unknown command-line option, when necro runs, then it exits with a usage error.

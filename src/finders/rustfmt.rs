@@ -10,7 +10,7 @@ use super::grep::read_list;
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro rustfmt [--write [--only-at <file>]]";
+pub(super) const USAGE: &str = "necro rustfmt [--write [--only-at <file>]]";
 
 /// The `rustfmt` finder.
 pub fn run(args: &[String]) -> Result<Vec<Hit>, String> {

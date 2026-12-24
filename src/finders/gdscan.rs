@@ -10,7 +10,7 @@ use super::grep::read_list;
 use super::{known, tracked};
 use crate::args::{self, Spec};
 
-const USAGE: &str = "necro gdscan [--files-from <file>] [--header <n>] [--item <n>] \
+pub(super) const USAGE: &str = "necro gdscan [--files-from <file>] [--header <n>] [--item <n>] \
                      [--write [--only-at <file>]] (spacing|inline-lambda|doc-length|export-doc|uid|physics-context|resource-behavior|res-write|class-by-name|data-comment) [-- <pathspec>…]";
 
 /// The checks `gdscan` knows.

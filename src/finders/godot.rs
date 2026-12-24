@@ -13,7 +13,8 @@ use super::known;
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro godot [--files-from <file>] (compile|warnings) [-- <pathspec>…]";
+pub(super) const USAGE: &str =
+    "necro godot [--files-from <file>] (compile|warnings) [-- <pathspec>…]";
 
 /// The checks `godot` knows.
 const CHECKS: &[&str] = &["compile", "warnings"];

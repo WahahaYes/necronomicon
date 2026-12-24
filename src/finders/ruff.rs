@@ -13,7 +13,7 @@ use super::known;
 use crate::args::{self, Spec};
 use crate::command::Hit;
 
-const USAGE: &str = "necro ruff [--files-from <file>] [--write [--only-at <file>]] \
+pub(super) const USAGE: &str = "necro ruff [--files-from <file>] [--write [--only-at <file>]] \
                      (check (<code>… | --others [--except=<code>,…]) | format) [-- <pathspec>…]";
 
 /// The codes and prefixes every check run adds to the repo's selection, the
