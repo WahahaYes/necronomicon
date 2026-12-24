@@ -53,8 +53,17 @@ pub fn setup_error(message: &str) {
     let _ = writeln!(std::io::stderr(), "necro: setup error: {message}");
 }
 
-/// Snapshot entries nothing consumed, after the hits: a warning, never a failure.
-pub fn stale_warning(report: &Report) {
+/// What a run warns about after the hits, never failing for it: patterns no
+/// file matches, and snapshot entries nothing consumed.
+pub fn warnings(report: &Report) {
+    for d in &report.dead_patterns {
+        let _ = writeln!(
+            std::io::stderr(),
+            "necro: warning: {}: no file matches {}; if its files moved, the rule checks nothing there",
+            d.rule,
+            d.pattern
+        );
+    }
     if report.stale_baseline > 0 {
         let n = report.stale_baseline;
         let _ = writeln!(

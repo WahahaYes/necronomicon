@@ -12,7 +12,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use regex_syntax::hir::literal::{ExtractKind, Extractor};
 
 use super::gdscript;
-use super::{known, regex_error, text_lines};
+use super::{Pattern, known, regex_error, text_lines};
 
 pub(super) const USAGE: &str = "necro grep [--skip-comments <marker>]… [--glob <glob>]… \
      [--files-from <file>] [--replace <text> [--write] [--only-at <file>]] <regex> \
@@ -33,23 +33,39 @@ const MAX_LITERALS: usize = 64;
 /// already run side by side.
 const FILES_PER_THREAD: usize = 64;
 
+const SPEC: Spec = Spec {
+    values: &[
+        "--skip-comments",
+        "--glob",
+        "--files-from",
+        "--replace",
+        "--only-at",
+    ],
+    flags: &["--write"],
+    pathspecs: true,
+};
+
+/// The patterns `args` search in: each plain glob and pathspec, not the
+/// ones that exclude.
+pub(super) fn searched(args: &[String]) -> Vec<Pattern> {
+    let Ok(parsed) = args::parse(args, &SPEC) else {
+        return vec![];
+    };
+    let globs = parsed.values("--glob").into_iter();
+    let globs = globs.filter(|g| !g.starts_with('!'));
+    let excludes = |s: &String| {
+        s.starts_with(":!") || s.starts_with(":^") || (s.starts_with(":(") && s.contains("exclude"))
+    };
+    let specs = parsed.pathspecs.iter().filter(|s| !excludes(s));
+    globs
+        .map(|g| Pattern::Glob(g.to_string()))
+        .chain(specs.cloned().map(Pattern::Pathspec))
+        .collect()
+}
+
 /// The `grep` finder: every regex match in the tracked files.
 pub fn run(args: &[String]) -> Result<Vec<Hit>, String> {
-    let parsed = args::parse(
-        args,
-        &Spec {
-            values: &[
-                "--skip-comments",
-                "--glob",
-                "--files-from",
-                "--replace",
-                "--only-at",
-            ],
-            flags: &["--write"],
-            pathspecs: true,
-        },
-    )
-    .map_err(|e| e.with_usage(USAGE))?;
+    let parsed = args::parse(args, &SPEC).map_err(|e| e.with_usage(USAGE))?;
     let markers: Vec<String> = parsed
         .values("--skip-comments")
         .into_iter()

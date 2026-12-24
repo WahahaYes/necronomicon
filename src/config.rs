@@ -2,7 +2,7 @@
 //! Versioning). Every error is collected with its file, position and key
 //! path; nothing runs until all of it loads.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
@@ -99,6 +99,19 @@ pub enum FileFilter {
 }
 
 impl FileFilter {
+    /// The patterns none of `files` match: the regex, or each such glob.
+    pub fn unmatched(&self, files: &[String]) -> Vec<String> {
+        match self {
+            FileFilter::Regex(..) if files.iter().any(|f| self.matches(f)) => vec![],
+            FileFilter::Regex(_, source) => vec![source.clone()],
+            FileFilter::Glob(set, globs) => {
+                let hit: BTreeSet<usize> = files.iter().flat_map(|f| set.matches(f)).collect();
+                let dead = globs.iter().enumerate().filter(|(i, _)| !hit.contains(i));
+                dead.map(|(_, g)| g.clone()).collect()
+            }
+        }
+    }
+
     fn matches(&self, path: &str) -> bool {
         match self {
             // A regex too costly to finish counts as a match: running a rule

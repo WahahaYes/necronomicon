@@ -175,6 +175,26 @@ pub fn is_fixable(finder: &str, words: &[String]) -> bool {
     }
 }
 
+/// A pattern that picks the files a command searches.
+pub enum Pattern {
+    Glob(String),
+    Pathspec(String),
+}
+
+/// The patterns a rule's command searches in, when it is `necro grep`.
+pub fn searched(words: &[String]) -> Vec<Pattern> {
+    match words {
+        [necro, name, args @ ..] if necro == "necro" && name == "grep" => grep::searched(args),
+        _ => vec![],
+    }
+}
+
+/// Whether a `--glob` matches any of `files`; a bad one is its rule's error.
+pub fn glob_matches(glob: &str, files: &[String]) -> bool {
+    let globs = grep::Globs::new(&[glob.to_string()]);
+    globs.map_or(true, |g| files.iter().any(|f| g.keeps(f)))
+}
+
 /// Remove the Cargo finders' build folders: each as (folder, size).
 pub fn clean_cache() -> Result<Vec<(String, String)>, String> {
     cargo::clean_cache()

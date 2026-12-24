@@ -53,6 +53,21 @@ pub fn list(root: &Path) -> Vec<String> {
     files
 }
 
+/// Whether a file git knows under `root` matches a pathspec.
+pub fn any(root: &Path, spec: &str) -> bool {
+    let out = git()
+        .args(["ls-files", "-z", "-co", "--exclude-standard", "--", spec])
+        .current_dir(root)
+        .output();
+    match out {
+        Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout)
+            .split('\0')
+            .any(|p| !p.is_empty() && root.join(p).is_file()),
+        // The rule's own run says what's wrong with a bad pathspec.
+        _ => true,
+    }
+}
+
 /// Make `path` absolute against `cwd` and drop `.` and `..` without touching the disk.
 pub fn absolute(cwd: &Path, path: &Path) -> PathBuf {
     let mut out = PathBuf::new();

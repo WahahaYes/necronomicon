@@ -1402,6 +1402,14 @@ A bug fix starts at the nearest existing case; it adds one only when no case can
 
 **Proved by:** `cli/rule-unknown.case`
 
+### `cli-warns-of-dead-patterns`
+
+**Scenario:** Given a rule of the repo's own whose `files` or `necro grep` pattern matches no file, when necro runs in full, then it warns on stderr with the rule and the pattern and the exit code stays the same; a narrowed run, exclusions and pack rules give no warning.
+
+**Spec:** [Narrowed runs](../spec/v0.md#narrowed-runs)
+
+**Proved by:** `cli/dead-patterns.case`, `narrow/dead-patterns.case`
+
 ### `cli-finder-help`
 
 **Scenario:** Given `--help` after a finder's name, when it runs, then it prints that finder's usage line and exits 0.

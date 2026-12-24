@@ -10,6 +10,7 @@ use crate::allows::{self, Allow};
 use crate::baseline::Baseline;
 use crate::command::{self, Failure};
 use crate::config::{self, Config, Rule};
+use crate::reach::{self, Dead};
 use crate::render;
 
 /// How long a command runs before necro says so; it isn't killed (spec:
@@ -60,6 +61,8 @@ pub struct Report {
     pub problems: Vec<Problem>,
     /// Snapshot entries no observed hit consumed: a warning, never a failure.
     pub stale_baseline: usize,
+    /// Patterns no file matches, in a full run: a warning too.
+    pub dead_patterns: Vec<Dead>,
 }
 
 impl Report {
@@ -104,6 +107,9 @@ pub fn run(config: &Config, root: &Path, only: Option<&str>, given: Option<&[Str
             report.stale_baseline = stale;
         }
         Err(e) => report.problems.push(Problem::Setup(e.to_string())),
+    }
+    if given.is_none() {
+        report.dead_patterns = reach::dead(config, root, only);
     }
     report
 }

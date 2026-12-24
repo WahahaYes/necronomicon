@@ -1,0 +1,24 @@
+# a full run warns about each pattern of the repo's own rules that no file matches, without failing; exclusions and pack rules aren't judged
+-- necro.yaml --
+version: 0
+include: [necro:rust-style]
+rules:
+  half-moved:
+    command: necro grep donkey -- 'src/*' 'lib/*' ':!gone/*'
+    files: { glob: ['src/*', 'old/*'] }
+    message: Half moved
+    why: Because.
+    fix: Say good.
+  moved:
+    command: necro grep --glob 'app/*.ts' --glob '!gone/*' donkey
+    files: ^app/
+    message: Moved
+    why: Because.
+    fix: Say good.
+-- src/a.ts --
+fine
+-- @stderr --
+necro: warning: half-moved: no file matches old/*; if its files moved, the rule checks nothing there
+necro: warning: half-moved: no file matches lib/*; if its files moved, the rule checks nothing there
+necro: warning: moved: no file matches ^app/; if its files moved, the rule checks nothing there
+necro: warning: moved: no file matches app/*.ts; if its files moved, the rule checks nothing there
